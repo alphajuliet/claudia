@@ -44,7 +44,7 @@ const withPlacement = <T extends z.ZodRawShape>(shape: T) =>
   z.object({ ...shape, ...placement }).strict().refine(notBoth, "Give afterId or beforeId, not both");
 
 const CONVENTIONS =
-  " Dates are YYYY-MM-DD. Status labels hold state (for example next, wip, waitingOn, someday): a task has one at most, and a new one replaces the old. IDs are ULIDs taken from earlier results.";
+  " Dates are YYYY-MM-DD. Status labels hold state (for example next, wip, waitingOn, blocked, deferred, someday): a task has one at most, and a new one replaces the old. A start date still to come makes a task with no status deferred, and deferred becomes next when that day comes; to snooze a task, set its start date. IDs are ULIDs taken from earlier results.";
 
 /** The search language, for search_tasks, create_filter and update_filter. */
 const LANGUAGE =

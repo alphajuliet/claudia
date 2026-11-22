@@ -3,8 +3,7 @@ import { flushSync } from "react-dom";
 import type { Task } from "@claudia/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { cachedTask, useUpdateTask } from "../data/queries";
-import { formatWhen, nowIn, splitIn, zonedToUtc, type When } from "../lib/dates";
-import { isSnoozed } from "../lib/tasks";
+import { formatWhen, nowIn, splitIn, type When } from "../lib/dates";
 import { dueFields, quickDates } from "../lib/when";
 import { Field, FieldStatus, usePatch, type SaveState } from "./TaskFields";
 import { plainText } from "./Markdown";
@@ -105,7 +104,8 @@ export interface WhenChoice { label: string; date: string; time?: string }
  * and time inputs. A time needs a day, so a time typed with none set is today. `dateOnly` leaves out the time.
  * With `collapsible` (the panel's fields, on every device) it shows only what is set: clicking or tapping it shows the
  * rest, and a quick choice folds it again. Escape inside folds it too, back to the toggle.
- * `shortcut` (the panel's fields) is the command and pending edit that unfold it and put the cursor in its date.
+ * `shortcut` (the panel's fields) is the command (and an optional second, `also`) and pending edit that unfold it and
+ * put the cursor in its date.
  */
 export function WhenField({ label, name, value, choices, today, nowTime, timeDisabled = false, dateOnly = false, showOverdue = false, collapsible = false, shortcut, status, onSave }: {
   label: string;
@@ -118,7 +118,7 @@ export function WhenField({ label, name, value, choices, today, nowTime, timeDis
   dateOnly?: boolean;
   showOverdue?: boolean;
   collapsible?: boolean;
-  shortcut?: { command: CommandId; taskId: string; field: PendingField };
+  shortcut?: { command: CommandId; also?: CommandId; taskId: string; field: PendingField };
   status: SaveState;
   /** `quick` is true for a quick choice, false for Clear or a typed date or time. */
   onSave: (when: When | null, quick: boolean) => void;
@@ -141,6 +141,7 @@ export function WhenField({ label, name, value, choices, today, nowTime, timeDis
     el.scrollIntoView?.({ block: "nearest" });
   };
   useCommand(shortcut?.command ?? "editDue", shortcut ? startEditing : undefined);
+  useCommand(shortcut?.also ?? "editDue", shortcut?.also ? startEditing : undefined);
   usePendingEdit(shortcut?.taskId ?? "", shortcut?.field ?? "due", () => { if (shortcut) startEditing(); });
   // Escape in an unfolded field folds it, saving what is being typed first, and the panel stays open.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -254,19 +255,12 @@ export function DueField({ task, timeZone, onQuick, collapsible }: { task: Task;
   );
 }
 
-/** The task's snooze as a When: one that has passed is none, and midnight is the day alone. */
-function snoozeWhen(task: Task, timeZone: string): When | null {
-  if (!isSnoozed(task)) return null;
-  const { date, time } = splitIn(task.snoozedUntil!, timeZone);
-  return { date, time: time === "00:00" ? null : time };
-}
-
 /**
- * Snooze: a day alone is the start of that day, and one already passed isn't saved. Views hide snoozed tasks, so a
- * quick choice closes the panel (or sheet) at once; a typed date leaves it open for a time to follow. Either way the toast then
- * says until when, with Undo.
+ * Snooze, from a row's swipe: it sets the start date, so a task with no status becomes deferred until then (the
+ * server does that) and leaves Today and Next. Quick choices close the sheet; the toast says until when, with Undo,
+ * which puts back the start date and the labels.
  */
-export function SnoozeField({ task, timeZone, onClose, collapsible }: { task: Task; timeZone: string; onClose: () => void; collapsible?: boolean }) {
+export function SnoozeField({ task, timeZone, onClose }: { task: Task; timeZone: string; onClose: () => void }) {
   const { state, patch } = usePatch(task);
   const update = useUpdateTask();
   const queryClient = useQueryClient();
@@ -274,36 +268,30 @@ export function SnoozeField({ task, timeZone, onClose, collapsible }: { task: Ta
   const { date: today, time: nowTime } = nowIn(timeZone);
   const quick = quickDates(today);
   const choices: WhenChoice[] = [
-    ...(nowTime < "18:00" ? [{ label: "This evening", date: today, time: "18:00" }] : []),
-    ...[
-      { label: "Tomorrow", date: quick.tomorrow },
-      { label: "This weekend", date: quick.weekend },
-      { label: "Next week", date: quick.nextWeek },
-    ].filter((c) => c.date !== today),
-  ];
+    { label: "Tomorrow", date: quick.tomorrow },
+    { label: "This weekend", date: quick.weekend },
+    { label: "Next week", date: quick.nextWeek },
+  ].filter((c) => c.date !== today);
   const onSave = (when: When | null, quick: boolean) => {
     if (!when) {
-      void patch({ snoozedUntil: null });
+      void patch({ startDate: null });
       return;
     }
-    const previous = task.snoozedUntil;
-    const snoozedUntil = zonedToUtc(when.date, when.time ?? "00:00", timeZone);
-    // A choice from a render before 6 pm, or today typed without a time.
-    if (Date.parse(snoozedUntil) <= Date.now()) {
-      toast.show({ message: "That time has passed" });
+    if (when.date <= today) {
+      toast.show({ message: "Snooze to a later day" });
       return;
     }
+    const previous = { startDate: task.startDate, labels: task.labels };
     if (quick) onClose();
-    void patch({ snoozedUntil }).then((saved) => {
+    void patch({ startDate: when.date }).then((saved) => {
       if (!saved) return;
       const current = nowIn(timeZone);
       toast.show({
-        message: `Snoozed “${plainText(task.title)}” until ${formatWhen(when, current.date, current.time).text}`,
+        message: `Snoozed “${plainText(task.title)}” until ${formatWhen({ date: when.date, time: null }, current.date, current.time).text}`,
         undo: () => {
-          // Only while the task still has this snooze: a later change wins.
-          const now = cachedTask(queryClient, task.id)?.snoozedUntil;
-          if (!now || Date.parse(now) !== Date.parse(snoozedUntil)) return;
-          update.mutateAsync({ id: task.id, patch: { snoozedUntil: previous } }).catch((e: Error) => toast.show({ message: e.message, error: true }));
+          // Only while the task still starts then: a later change wins.
+          if (cachedTask(queryClient, task.id)?.startDate !== when.date) return;
+          update.mutateAsync({ id: task.id, patch: previous }).catch((e: Error) => toast.show({ message: e.message, error: true }));
         },
       });
     });
@@ -312,19 +300,21 @@ export function SnoozeField({ task, timeZone, onClose, collapsible }: { task: Ta
     <WhenField
       label="Snooze"
       name="snooze"
-      value={snoozeWhen(task, timeZone)}
+      value={task.startDate && task.startDate > today ? { date: task.startDate, time: null } : null}
       choices={choices}
       today={today}
       nowTime={nowTime}
-      collapsible={collapsible}
-      shortcut={collapsible ? { command: "editSnooze", taskId: task.id, field: "snooze" } : undefined}
+      dateOnly
       status={state}
       onSave={onSave}
     />
   );
 }
 
-/** The day work on the task can begin, with no time. Nothing acts on it yet, except that it moves with a repeating task. */
+/**
+ * The day work on the task can begin, with no time. One still to come defers a task with no status (the server adds
+ * `deferred`, and makes it `next` when the day comes); it moves with a repeating task. `e s` and `e z` land here.
+ */
 function StartField({ task, timeZone }: { task: Task; timeZone: string }) {
   const { state, patch } = usePatch(task);
   const { date: today, time: nowTime } = nowIn(timeZone);
@@ -344,19 +334,18 @@ function StartField({ task, timeZone }: { task: Task; timeZone: string }) {
       nowTime={nowTime}
       dateOnly
       collapsible
-      shortcut={{ command: "editStart", taskId: task.id, field: "start" }}
+      shortcut={{ command: "editStart", also: "editSnooze", taskId: task.id, field: "start" }}
       status={state}
       onSave={(when) => void patch({ startDate: when?.date ?? null })}
     />
   );
 }
 
-/** The task's dates: Due, Snooze, then Start. `onClose` closes the panel when a snooze takes the task out of view. */
-export function DateFields({ task, timeZone, onClose }: { task: Task; timeZone: string; onClose: () => void }) {
+/** The task's dates: Due, then Start (which is where snoozing goes). */
+export function DateFields({ task, timeZone }: { task: Task; timeZone: string }) {
   return (
     <>
       <DueField task={task} timeZone={timeZone} collapsible />
-      <SnoozeField task={task} timeZone={timeZone} onClose={onClose} collapsible />
       <StartField task={task} timeZone={timeZone} />
     </>
   );

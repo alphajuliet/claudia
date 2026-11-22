@@ -203,22 +203,23 @@ describe("swiping a task left on a touch screen", () => {
     await waitFor(() => expect(document.activeElement).toBe(row("Weed the beds")));
   });
 
-  it("Snooze opens the Snooze sheet, and a quick choice snoozes, closes it and hides the row, with Undo", async () => {
+  it("Snooze opens the Snooze sheet, and a quick choice sets the start date, closes it, with Undo", async () => {
     const weed = task({ title: "Weed the beds", listId: garden.id });
     const fetchMock = stubApi([weed]);
     renderAt(`/list/${garden.id}`);
     drag(await main().findByText("Weed the beds"), -100, 0);
     await userEvent.click(main().getByRole("button", { name: "Snooze Weed the beds" }));
     const dialog = await screen.findByRole("dialog", { name: "Snooze" });
+    expect(within(dialog).queryByRole("button", { name: "Snooze: Today" })).toBeNull();
     await userEvent.click(within(dialog).getByRole("button", { name: "Snooze: Tomorrow" }));
-    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toEqual([{ snoozedUntil: zonedToUtc(addDays(today, 1), "00:00", tz) }]));
+    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toEqual([{ startDate: addDays(today, 1) }]));
     expect(sheet("Snooze")).toBeNull();
-    await waitFor(() => expect(main().queryByText("Weed the beds")).toBeNull());
+    // Still in its list: snoozing only defers it.
+    expect(main().getByText("Weed the beds")).toBeTruthy();
     const toast = screen.getByRole("status");
     await waitFor(() => expect(toast.textContent).toContain("Snoozed “Weed the beds” until Tomorrow"));
     await userEvent.click(within(toast).getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`).at(-1)).toEqual({ snoozedUntil: null }));
-    expect(await main().findByText("Weed the beds")).toBeTruthy();
+    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`).at(-1)).toEqual({ startDate: null, labels: [] }));
   });
 
   it("keeps one row open at a time, and closes it on a tap elsewhere, a scroll or a swipe right", async () => {

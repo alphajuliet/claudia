@@ -193,8 +193,8 @@ describe("quick editing from the keyboard", () => {
       const date = group("Due").getByLabelText("Due date");
       expect(document.activeElement).toBe(date);
       expect(group("Due").getByRole("button", { name: "Change due date" }).getAttribute("aria-expanded")).toBe("true");
-      // Snooze and Start stay folded.
-      expect(screen.queryByLabelText("Snooze date")).toBeNull();
+      // Start stays folded.
+      expect(screen.queryByLabelText("Start date")).toBeNull();
       await userEvent.keyboard("x");
       expect(main().getByText("Weed the beds")).toBeTruthy();
       fireEvent.change(date, { target: { value: "2026-12-25" } });
@@ -204,20 +204,20 @@ describe("quick editing from the keyboard", () => {
       expect(panel()).toBeTruthy();
     });
 
-    it("does the same for Start with e s and Snooze with e z", async () => {
+    it("does the same for Start with e s, and e z (snoozing sets the start) too", async () => {
       await openFirst();
       await userEvent.keyboard("{Enter}");
       await titleBox();
       await userEvent.keyboard("es");
       expect(document.activeElement).toBe(group("Start").getByLabelText("Start date"));
       await userEvent.keyboard("{Escape}ez");
-      expect(document.activeElement).toBe(group("Snooze").getByLabelText("Snooze date"));
+      expect(document.activeElement).toBe(group("Start").getByLabelText("Start date"));
     });
 
     it("opens the panel on the field when it is closed", async () => {
       const { tasks } = await openFirst();
       await userEvent.keyboard("jez");
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Snooze date")));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Start date")));
       expect(screen.getByRole("textbox", { name: "Title" })).toHaveProperty("value", tasks[1]!.title);
     });
 

@@ -34,9 +34,9 @@ async function openOn(t: Task, tasks: Task[] = [t], opts: Parameters<typeof stub
   return { fetchMock, view, p };
 }
 
-/** Unfolds the panel's Due, Snooze and Start fields, which show only what is set until clicked. */
+/** Unfolds the panel's Due and Start fields, which show only what is set until clicked. */
 async function unfoldDates(p: ReturnType<typeof within>) {
-  for (const name of ["due date", "snooze", "start date"]) await userEvent.click(p.getByRole("button", { name: `Change ${name}` }));
+  for (const name of ["due date", "start date"]) await userEvent.click(p.getByRole("button", { name: `Change ${name}` }));
 }
 
 describe("selecting a task", () => {
@@ -174,158 +174,13 @@ describe("the detail panel", () => {
     await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${call.id}`)).toEqual([{ dueDate: "2026-11-03", dueAt: null }]));
   });
 
-  it("snoozes with a quick choice, closes the panel and offers Undo", async () => {
-    const weed = task({ title: "Weed the beds", listId: garden.id });
-    const { fetchMock, view, p } = await openOn(weed);
-    await unfoldDates(p);
-    await userEvent.click(within(p.getByRole("group", { name: "Snooze" })).getByRole("button", { name: "Snooze: Tomorrow" }));
-    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toEqual([{ snoozedUntil: zonedToUtc(addDays(today, 1), "00:00", tz) }]));
-    expect(view.href()).toBe(`/list/${garden.id}`);
-    expect(screen.queryByRole("complementary", { name: "Task details" })).toBeNull();
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Snoozed “Weed the beds” until Tomorrow"));
-    expect(main().queryByText("Weed the beds")).toBeNull();
-    await userEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`).at(-1)).toEqual({ snoozedUntil: null }));
-    expect(await main().findByText("Weed the beds")).toBeTruthy();
+  it("has no Snooze field: snoozing sets the start date", async () => {
+    const { p } = await openOn(task({ title: "Weed the beds", listId: garden.id }));
+    expect(p.queryByRole("group", { name: "Snooze" })).toBeNull();
+    expect(p.getByRole("group", { name: "Start" })).toBeTruthy();
   });
 
-  it("says so when undoing a snooze fails", async () => {
-    const weed = task({ title: "Weed the beds", listId: garden.id });
-    let patches = 0;
-    const { p } = await openOn(weed, [weed], { gate: () => (++patches > 1 ? Promise.reject(new Error("no")) : undefined) });
-    await unfoldDates(p);
-    await userEvent.click(within(p.getByRole("group", { name: "Snooze" })).getByRole("button", { name: "Snooze: Tomorrow" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Snoozed “Weed the beds” until Tomorrow"));
-    await userEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Boom"));
-    await waitFor(() => expect(main().queryByText("Weed the beds")).toBeNull());
-  });
-
-  it("puts the row back when a snooze fails after the panel has closed", async () => {
-    const weed = task({ title: "Weed the beds", listId: garden.id });
-    const { view, p } = await openOn(weed, [weed], { failUpdate: true });
-    await unfoldDates(p);
-    await userEvent.click(within(p.getByRole("group", { name: "Snooze" })).getByRole("button", { name: "Snooze: Tomorrow" }));
-    expect(view.href()).toBe(`/list/${garden.id}`);
-    expect(screen.queryByRole("complementary", { name: "Task details" })).toBeNull();
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Boom"));
-    expect(screen.getByRole("status").textContent).not.toContain("Snoozed “Weed the beds” until");
-    expect(await main().findByText("Weed the beds")).toBeTruthy();
-  });
-
-  it("a typed snooze saves with Undo but keeps the panel open", async () => {
-    const weed = task({ title: "Weed the beds", listId: garden.id });
-    const { fetchMock, view, p } = await openOn(weed);
-    await unfoldDates(p);
-    const day = addDays(todayIn(tz), 3);
-    const date = within(p.getByRole("group", { name: "Snooze" })).getByLabelText("Snooze date");
-    fireEvent.change(date, { target: { value: day } });
-    fireEvent.blur(date);
-    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toEqual([{ snoozedUntil: zonedToUtc(day, "00:00", tz) }]));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain(`Snoozed “Weed the beds” until ${formatDue(day, todayIn(tz)).text}`));
-    expect(view.href()).toBe(`/list/${garden.id}?task=${weed.id}`);
-    expect(screen.getByRole("complementary", { name: "Task details" })).toBeTruthy();
-  });
-
-  it("an Undo for a snooze since changed does nothing", async () => {
-    const weed = task({ title: "Weed the beds", listId: garden.id });
-    const { fetchMock, p } = await openOn(weed);
-    await unfoldDates(p);
-    const snooze = within(p.getByRole("group", { name: "Snooze" }));
-    const date = snooze.getByLabelText("Snooze date");
-    fireEvent.change(date, { target: { value: addDays(todayIn(tz), 3) } });
-    fireEvent.blur(date);
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Snoozed “Weed the beds” until"));
-    await userEvent.click(await snooze.findByRole("button", { name: "Clear snooze" }));
-    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toHaveLength(2));
-    await userEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Undo" }));
-    await new Promise((r) => setTimeout(r, 50));
-    expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toHaveLength(2);
-  });
-
-  it("doesn't save a snooze for today with no time, which has passed", async () => {
-    const weed = task({ title: "Weed the beds", listId: garden.id });
-    const { fetchMock, p } = await openOn(weed);
-    await unfoldDates(p);
-    const date = within(p.getByRole("group", { name: "Snooze" })).getByLabelText("Snooze date");
-    fireEvent.change(date, { target: { value: todayIn(tz) } });
-    fireEvent.blur(date);
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("That time has passed"));
-    expect(screen.queryByRole("alert")?.textContent ?? "").toBe("");
-    expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toEqual([]);
-    expect(screen.getByRole("complementary", { name: "Task details" })).toBeTruthy();
-  });
-
-  describe("snooze choices", () => {
-    afterEach(() => vi.useRealTimers());
-    /** Sets the clock to a wall-clock time in Sydney. */
-    const at = (date: string, time: string) => {
-      vi.useFakeTimers({ toFake: ["Date"] });
-      vi.setSystemTime(new Date(zonedToUtc(date, time, tz)));
-    };
-    const choices = async () => {
-      const { fetchMock, p } = await openOn(task({ title: "Weed the beds", listId: garden.id }));
-      await unfoldDates(p);
-      const snooze = within(p.getByRole("group", { name: "Snooze" }));
-      const names = snooze.getAllByRole("button").map((b) => b.getAttribute("aria-label")).filter((n) => n?.startsWith("Snooze: "));
-      return { fetchMock, p, snooze, names };
-    };
-
-    it("on a weekday before 6 pm offers This evening, Tomorrow, This weekend and Next week", async () => {
-      at("2026-11-04", "17:59");
-      const { fetchMock, snooze, names } = await choices();
-      expect(names).toEqual(["Snooze: This evening", "Snooze: Tomorrow", "Snooze: This weekend", "Snooze: Next week"]);
-      expect(snooze.queryByRole("button", { name: "Snooze: Today" })).toBeNull();
-      expect((snooze.getByLabelText("Snooze time") as HTMLInputElement).disabled).toBe(false);
-      await userEvent.click(snooze.getByRole("button", { name: "Snooze: This evening" }));
-      const sent = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH").map(([, init]) => JSON.parse(String(init!.body)) as unknown);
-      await waitFor(() => expect(sent()).toEqual([{ snoozedUntil: zonedToUtc(todayIn(tz), "18:00", tz) }]));
-    });
-
-    it("from 6 pm has no This evening", async () => {
-      at("2026-11-04", "18:00");
-      const { names } = await choices();
-      expect(names).toEqual(["Snooze: Tomorrow", "Snooze: This weekend", "Snooze: Next week"]);
-    });
-
-    it("on a Saturday has no This weekend", async () => {
-      at("2026-11-07", "10:00");
-      const { names } = await choices();
-      expect(names).toEqual(["Snooze: This evening", "Snooze: Tomorrow", "Snooze: Next week"]);
-    });
-
-    it("doesn't save This evening clicked after 6 pm", async () => {
-      at("2026-11-04", "17:59");
-      const { fetchMock, snooze } = await choices();
-      vi.setSystemTime(new Date(zonedToUtc("2026-11-04", "18:01", tz)));
-      await userEvent.click(snooze.getByRole("button", { name: "Snooze: This evening" }));
-      await waitFor(() => expect(screen.getByRole("status").textContent).toContain("That time has passed"));
-      expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH")).toEqual([]);
-      expect(screen.getByRole("complementary", { name: "Task details" })).toBeTruthy();
-    });
-  });
-
-  it("a past snooze shows as none", async () => {
-    const weed = task({ title: "Weed the beds", listId: garden.id, snoozedUntil: "2020-01-01T00:00:00.000Z" });
-    const { p } = await openOn(weed);
-    const snooze = within(p.getByRole("group", { name: "Snooze" }));
-    expect(snooze.getByText("None")).toBeTruthy();
-    expect(snooze.queryByRole("button", { name: "Clear snooze" })).toBeNull();
-  });
-
-  it("a snoozed task shows its snooze with Clear", async () => {
-    const snoozedUntil = zonedToUtc(addDays(today, 3), "00:00", tz);
-    const weed = task({ title: "Weed the beds", listId: garden.id, snoozedUntil });
-    const { fetchMock, view, p } = await openOn(weed);
-    const snooze = within(p.getByRole("group", { name: "Snooze" }));
-    expect(snooze.getByText(formatWhen({ date: addDays(today, 3), time: null }, today, "00:00").text)).toBeTruthy();
-    await userEvent.click(snooze.getByRole("button", { name: "Clear snooze" }));
-    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toEqual([{ snoozedUntil: null }]));
-    expect(view.href()).toBe(`/list/${garden.id}?task=${weed.id}`);
-    expect(screen.getByRole("complementary", { name: "Task details" })).toBeTruthy();
-  });
-
-  it("shows the start date after Due and Snooze, and clears it", async () => {
+  it("shows the start date after Due, and clears it", async () => {
     const startDate = addDays(today, 9);
     const weed = task({ title: "Weed the beds", listId: garden.id, startDate });
     const { fetchMock, p } = await openOn(weed);
@@ -334,7 +189,7 @@ describe("the detail panel", () => {
     expect(start.getByText(formatDue(startDate, today).text)).toBeTruthy();
     expect((p.getByLabelText("Start date") as HTMLInputElement).value).toBe(startDate);
     const names = p.getAllByRole("group").map((g) => g.getAttribute("aria-labelledby") && document.getElementById(g.getAttribute("aria-labelledby")!)?.textContent);
-    expect(names.filter((n) => n === "Due" || n === "Snooze" || n === "Start")).toEqual(["Due", "Snooze", "Start"]);
+    expect(names.filter((n) => n === "Due" || n === "Snooze" || n === "Start")).toEqual(["Due", "Start"]);
     await userEvent.click(start.getByRole("button", { name: "Clear start date" }));
     expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toEqual([{ startDate: null }]);
   });
@@ -361,7 +216,7 @@ describe("the detail panel", () => {
     const hint = (label: string) => p.getByLabelText(label).parentElement!.getAttribute("data-hint");
     expect(hint("Due date")).toBeNull();
     expect(hint("Due time")).toBe("Time");
-    expect(hint("Snooze date")).toBe("Date");
+    expect(hint("Start date")).toBe("Date");
   });
 
   it("shows a due time", async () => {

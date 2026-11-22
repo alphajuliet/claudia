@@ -57,7 +57,8 @@ describe("GET /api/counts", () => {
     await task(inbox.id, "Starts today", { startDate: today });
     await task(inbox.id, "Starts tomorrow", { startDate: addDays(today, 1) });
     const res = await api("GET", "/api/counts");
-    expect(res.body.lists[inbox.id]).toEqual({ open: 3, today: 2, labels: {} });
+    // Starting tomorrow makes it deferred.
+    expect(res.body.lists[inbox.id]).toEqual({ open: 3, today: 2, labels: { deferred: 1 } });
   });
 
   it("is open to read tokens", async () => {

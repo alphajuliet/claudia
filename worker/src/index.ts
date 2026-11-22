@@ -25,6 +25,7 @@ import { viewRoutes } from "./routes/views";
 import { searchRoutes } from "./routes/search";
 import { backUp } from "./backup";
 import { captureEmail, claudeExtractor, parseEmail } from "./domain/email";
+import { promoteDeferred } from "./domain/tasks";
 
 export const app = newRouter();
 
@@ -139,10 +140,18 @@ export const provider = new OAuthProvider<Cloudflare.Env>({
   },
 });
 
-/** The nightly backup (the cron in wrangler.jsonc). A failure shows in the Worker's logs and fails the run. */
+/** The nightly backup's cron in wrangler.jsonc; the other, hourly, makes deferred tasks next as their start dates come. */
+export const BACKUP_CRON = "0 16 * * *";
+
+/** The crons in wrangler.jsonc. A failure shows in the Worker's logs and fails the run. */
 async function scheduled(controller: ScheduledController, env: Cloudflare.Env): Promise<void> {
-  const result = await backUp(env, new Date(controller.scheduledTime));
-  console.log(`Backed up to ${result.key}: ${result.bytes} bytes`, result.rows);
+  if (controller.cron === BACKUP_CRON) {
+    const result = await backUp(env, new Date(controller.scheduledTime));
+    console.log(`Backed up to ${result.key}: ${result.bytes} bytes`, result.rows);
+    return;
+  }
+  const promoted = await promoteDeferred(createDb(env.DB), new Date(controller.scheduledTime));
+  if (promoted) console.log(`Made ${promoted} deferred task(s) next`);
 }
 
 /** The most the Inbox address takes, in bytes: a task, not an archive. */

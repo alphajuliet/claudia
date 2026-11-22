@@ -210,8 +210,10 @@ export const taskFieldShapes = {
   notes: z.string().nullable(),
   dueDate: DateOnly.nullable(),
   dueAt: Timestamp.nullable(),
-  startDate: DateOnly.nullable(),
-  snoozedUntil: Timestamp.nullable(),
+  startDate: DateOnly.nullable().openapi({
+    description: "The day work can begin. One still to come gives a task with no status the status deferred; when the day comes (or the date is cleared), deferred becomes next",
+  }),
+  snoozedUntil: Timestamp.nullable().openapi({ description: "Hidden from views until then. The app no longer sets it: snoozing sets startDate" }),
   recurRule: z.string().min(1).nullable(),
   recurFrom: z.enum(RECUR_FROM).nullable(),
   priority: z.enum(PRIORITIES).openapi({ description: "Normal unless set" }),

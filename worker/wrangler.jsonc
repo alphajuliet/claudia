@@ -40,9 +40,10 @@
 			"bucket_name": "claudia-backups"
 		}
 	],
-	// The nightly backup: 16:00 UTC is 3 am in Sydney in summer, 2 am in winter.
+	// The nightly backup (16:00 UTC is 3 am in Sydney in summer, 2 am in winter), and hourly: deferred tasks whose start
+	// date has come become next. BACKUP_CRON in src/index.ts must match the first.
 	"triggers": {
-		"crons": ["0 16 * * *"]
+		"crons": ["0 16 * * *", "0 * * * *"]
 	},
 	"kv_namespaces": [
 		{

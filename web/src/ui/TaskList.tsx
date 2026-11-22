@@ -594,7 +594,8 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
   useCommand("moveToList", editIn("list"));
   useCommand("editDue", editIn("due"));
   useCommand("editStart", editIn("start"));
-  useCommand("editSnooze", editIn("snooze"));
+  // Snoozing sets the start date, so e z goes to Start.
+  useCommand("editSnooze", editIn("start"));
   useCommand("rename", () => {
     if (document.querySelector(".detail-title-input")) return false; // The panel's title takes it.
     const title = current?.kind === "task" && document.querySelector<HTMLElement>(`main [data-task-id="${CSS.escape(current.id)}"] .task-title`);

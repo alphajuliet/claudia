@@ -168,7 +168,8 @@ describe("search", () => {
     expect(await titles("has:due")).toEqual(["Child", "Repeats"]);
     expect(await titles("-has:due")).toEqual(["Parent", "Started"]);
     expect(await titles("has:notes")).toEqual(["Parent"]);
-    expect(await titles("has:labels")).toEqual(["Child"]);
+    // Parent starts later, so it's deferred.
+    expect(await titles("has:labels")).toEqual(["Child", "Parent"]);
     expect(await titles("has:start start:>today")).toEqual(["Parent"]);
     expect(await titles("has:subtask")).toEqual(["Parent"]);
   });

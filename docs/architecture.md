@@ -26,7 +26,7 @@ flowchart LR
     mcp["MCP handler<br/>/mcp"]
     api["Hono app<br/>/api/*"]
     assets["Static assets<br/>web/dist"]
-    cron["Cron: nightly backup"]
+    cron["Cron: nightly backup,<br/>hourly deferred → next"]
     emailh["Email handler"]
   end
 
@@ -114,6 +114,7 @@ Routes parse the request and call plain functions; the rules live in `worker/src
 
 - **`domain/search.ts`**: the search language behind `GET /api/search`. liqe parses a Lucene-style query; this module lifts `sort:` and `group:` from its top level, checks every term against the task fields and compiles it to SQL, reusing the conditions in `tasks.ts`. Unless the query says otherwise it shows open, unsnoozed tasks (not headings) in the context's lists (`listsInContext`); `searchCondition` applies those defaults, and the built-in views and smart views run through it too. The response carries the sort and grouping in effect; the web app builds the groups (`web/src/lib/search.ts`), since list order is the sidebar's. See `docs/plans/2026-11-16-search-language-design.md`.
 - **`domain/filters.ts`**: smart views (saved filters). Saving checks the query with the search engine and moves a top-level `sort:` or `group:` into the `sort` and `group_by` columns, so the stored query is filter only; running one is a search with those as parameters.
+- **`domain/deferral.ts`**: deferred tasks. A task with no status and a start date still to come gets the `deferred` status label; when the start date arrives or is cleared, `deferred` becomes `next`. `createTask`, `updateTask` and a repeating task's completion apply it whenever the start date changes, and the hourly cron (`promoteDeferred` in `tasks.ts`, logged as `system`) applies it as days pass. It makes `deferred` and `next` as status labels if they don't exist; turning `deferred` off as a status on the Labels screen turns this off. Snoozing in the web app sets the start date; `snoozed_until` stays in the API but the app no longer sets it.
 - **`domain/folders.ts`**: a subfolder's context follows its parent's. Creating, moving or changing the context of a folder sets it on every folder under it too, because the sidebar shows a subfolder only in its own context.
 
 The other resources (lists, labels, the rest of filters and folders) still keep their logic in the route files. They are simpler and have less shared logic.
@@ -147,7 +148,7 @@ Every change writes a row to `events`: entity type and ID, event type, `before` 
 
 ### Recurrence
 
-Recurring tasks have an RRULE (daily or longer) and `recur_from` (`due` or `completion`). Nothing runs on a schedule: completing a recurring task advances it in place (`setCompleted` in `domain/tasks.ts`, with `lib/recurrence.ts`). The due date moves to the next occurrence, the start date shifts by the same number of days and the snooze clears. A `completed` event records the old and new dates. Tasks with a due time (`due_at`) don't recur yet; the web app disables times on repeating tasks.
+Recurring tasks have an RRULE (daily or longer) and `recur_from` (`due` or `completion`). Nothing runs on a schedule: completing a recurring task advances it in place (`setCompleted` in `domain/tasks.ts`, with `lib/recurrence.ts`). The due date moves to the next occurrence, the start date shifts by the same number of days (which can make a task with no status deferred) and the snooze clears. A `completed` event records the old and new dates. Tasks with a due time (`due_at`) don't recur yet; the web app disables times on repeating tasks.
 
 ### Authentication and scopes
 
@@ -172,7 +173,7 @@ Incoming `X-Claudia-*` headers are never forwarded. Read tools (search, get, vie
 
 ### Scheduled work and backups
 
-A cron trigger (`0 16 * * *`, 2 to 3 am in Sydney) runs `backUp` in `backup.ts`. It dumps every table to SQL, parents before children, and writes it to the `claudia-backups` R2 bucket under `nightly/`, kept 30 days. `POST /api/backup` (admin) makes one on demand. CI also records a D1 Time Travel bookmark before applying migrations. Restoring is in [`backups.md`](backups.md).
+A cron trigger (`0 16 * * *`, 2 to 3 am in Sydney; `BACKUP_CRON` in `index.ts`) runs `backUp` in `backup.ts`. (The other trigger, hourly, makes deferred tasks next.) It dumps every table to SQL, parents before children, and writes it to the `claudia-backups` R2 bucket under `nightly/`, kept 30 days. `POST /api/backup` (admin) makes one on demand. CI also records a D1 Time Travel bookmark before applying migrations. Restoring is in [`backups.md`](backups.md).
 
 ## The web app
 
@@ -208,7 +209,7 @@ Every action is a command (`lib/commands.ts`: ID, label, default keys, which fol
 
 ### Undo
 
-Completing, snoozing and moving to another list offer Undo in a toast, and the last one stays undoable with `z` after the toast fades. On touch screens, shaking the device can undo too (`ui/shakeToUndo.tsx`), once motion access is turned on.
+Completing, snoozing (which sets the start date) and moving to another list offer Undo in a toast, and the last one stays undoable with `z` after the toast fades. On touch screens, shaking the device can undo too (`ui/shakeToUndo.tsx`), once motion access is turned on.
 
 ## Build, test and deploy
 

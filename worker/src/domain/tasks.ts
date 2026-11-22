@@ -17,6 +17,7 @@ import { chunk, oneStatus, resolveLabelIds } from "../lib/labels";
 import { positionFor } from "../lib/position";
 import { addDays, daysBetween, isValidRule, nextDueDate, startOfDayIn, todayIn, userTimeZone } from "../lib/recurrence";
 import type { Actor } from "../lib/router";
+import { DEFERRED, NEXT, deferralLabels, ensureDeferralLabels } from "./deferral";
 
 export type TaskCreate = z.infer<typeof TaskCreateSchema>;
 export type TaskUpdate = z.infer<typeof TaskUpdateSchema>;
@@ -268,7 +269,9 @@ async function insertTask(db: Db, actor: Actor, input: TaskCreate) {
   };
   checkRecurrence(row);
 
-  const { ids, names, pending } = await resolveLabelIds(db, await oneStatus(db, input.labels ?? []), actor);
+  let given = await oneStatus(db, input.labels ?? []);
+  if (kind === "task" && row.startDate) given = await withDeferral(db, actor, given, row.startDate);
+  const { ids, names, pending } = await resolveLabelIds(db, given, actor);
   await runBatch(db, [
     ...pending,
     db.insert(tasks).values(row),
@@ -300,8 +303,14 @@ export function updateTask(db: Db, actor: Actor, id: string, input: TaskUpdate) 
 
     const statements: BatchItem<"sqlite">[] = [];
     let afterNames = beforeNames;
-    if (newLabels) {
-      const { ids, names, pending } = await resolveLabelIds(db, await oneStatus(db, newLabels, beforeNames), actor);
+    let given = newLabels ? await oneStatus(db, newLabels, beforeNames) : undefined;
+    // A new start date can defer the task, or end its deferral.
+    if (after.kind === "task" && !after.completedAt && after.startDate !== before.startDate) {
+      const deferred = await withDeferral(db, actor, given ?? beforeNames, after.startDate);
+      if (given || !sameNames(deferred, beforeNames)) given = deferred;
+    }
+    if (given) {
+      const { ids, names, pending } = await resolveLabelIds(db, given, actor);
       statements.push(...pending, ...setLabels(db, id, ids));
       afterNames = names;
     }
@@ -391,11 +400,20 @@ export async function setCompleted(db: Db, actor: Actor, id: string, done: boole
       const startDate = before.startDate && before.dueDate ? addDays(before.startDate, daysBetween(before.dueDate, next)) : before.startDate;
       const advanced: Row = { ...before, dueDate: next, startDate, snoozedUntil: null, updatedAt: at };
       const dates = (r: Row) => ({ dueDate: r.dueDate, startDate: r.startDate, snoozedUntil: r.snoozedUntil });
+      // Its start moving on can defer it (a task with a status, such as recurring, keeps it).
+      const deferred = startDate !== before.startDate ? await withDeferral(db, actor, names, startDate) : names;
+      const relabel = sameNames(deferred, names) ? null : await resolveLabelIds(db, deferred, actor);
       await runBatch(db, [
+        ...(relabel ? [...relabel.pending, ...setLabels(db, id, relabel.ids)] : []),
         db.update(tasks).set({ ...dates(advanced), updatedAt: at }).where(eq(tasks.id, id)),
-        eventQuery(db, { entityType: "task", entityId: id, type: "completed", before: dates(before), after: dates(advanced), actor }),
+        eventQuery(db, {
+          entityType: "task", entityId: id, type: "completed",
+          before: relabel ? { ...dates(before), labels: names } : dates(before),
+          after: relabel ? { ...dates(advanced), labels: relabel.names } : dates(advanced),
+          actor,
+        }),
       ]);
-      return { ...toTask(advanced, names), subtasks: 0 };
+      return { ...toTask(advanced, relabel?.names ?? names), subtasks: 0 };
     }
   }
 
@@ -428,4 +446,39 @@ export async function setCompleted(db: Db, actor: Actor, id: string, done: boole
   }
   await runBatch(db, statements);
   return { ...toTask(after, names), subtasks: subtasks.length };
+}
+
+const sameNames = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((n) => b.some((m) => m.toLowerCase() === n.toLowerCase()));
+
+/**
+ * The labels after a task's start date became `start` (see deferral.ts). Makes the deferred and next labels first if
+ * they're needed and missing.
+ */
+async function withDeferral(db: Db, actor: Actor, names: string[], start: string | null): Promise<string[]> {
+  const today = todayIn(await userTimeZone(db));
+  const deferring = start !== null && start > today;
+  const ending = names.some((n) => n.toLowerCase() === DEFERRED);
+  if (!deferring && !ending) return names;
+  return deferralLabels(names, await ensureDeferralLabels(db, actor), start, today);
+}
+
+/**
+ * Deferred tasks whose start date has come (in the user's time zone) become next: run by the hourly cron, logged as
+ * `system`. Returns how many changed.
+ */
+export async function promoteDeferred(db: Db, at = new Date()): Promise<number> {
+  const today = todayIn(await userTimeZone(db), at);
+  const due = await db
+    .select({ id: tasks.id })
+    .from(tasks)
+    .innerJoin(taskLabels, eq(taskLabels.taskId, tasks.id))
+    .innerJoin(labels, eq(labels.id, taskLabels.labelId))
+    .where(and(live, isNull(tasks.completedAt), eq(tasks.kind, "task"), isNotNull(tasks.startDate), lte(tasks.startDate, today), sql`lower(${labels.name}) = ${DEFERRED}`));
+  if (due.length) await ensureDeferralLabels(db, "system");
+  for (const { id } of due) {
+    const names = (await labelNamesFor(db, [id])).get(id) ?? [];
+    await updateTask(db, "system", id, { labels: [...names.filter((n) => n.toLowerCase() !== DEFERRED), NEXT] });
+  }
+  return due.length;
 }

@@ -38,7 +38,7 @@ export const COMMANDS: Command[] = [
   { id: "editLabels", label: "Add a label in the task details", keys: ["e l"] },
   { id: "editDue", label: "Set the due date in the task details", keys: ["e d"] },
   { id: "editStart", label: "Set the start date in the task details", keys: ["e s"] },
-  { id: "editSnooze", label: "Snooze in the task details", keys: ["e z"] },
+  { id: "editSnooze", label: "Snooze: set the start date in the task details", keys: ["e z"] },
   { id: "moveToList", label: "Move task to another list", keys: ["e m"] },
   { id: "delete", label: "Delete task", keys: ["Delete", "Backspace"] },
   { id: "toggleCompleted", label: "Show or hide completed tasks", keys: ["C"] },

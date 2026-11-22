@@ -122,7 +122,7 @@ function Body({ id, onClose }: { id: string; onClose: () => void }) {
       <NotesField task={task} />
       <div className="detail-fields">
         {/* Keyed so a date still being typed can't show on, or save to, the next task. */}
-        <DateFields key={task.id} task={task} timeZone={timeZone} onClose={onClose} />
+        <DateFields key={task.id} task={task} timeZone={timeZone} />
         {task.kind === "task" && <PriorityField task={task} />}
         {task.kind === "task" && <StatusField task={task} />}
         <LabelsField task={task} />
