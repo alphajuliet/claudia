@@ -566,8 +566,8 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
     arriving = { path, id: target.id };
     navigate(selectedId ? `${path}?task=${target.id}` : path);
   });
-  // e 1 to e 4: toggle one of the built-in views' labels (the names the views show) on the highlighted task. A status
-  // label replaces the task's status.
+  // e 1 to e 6: toggle one of the status labels the views and Dashboard use on the highlighted task. A status label
+  // replaces the task's status.
   const status = statusLabels(useLabels().data ?? []);
   const toggleLabel = (label: string) => () => {
     if (!current || current.kind !== "task") return false;
@@ -589,6 +589,8 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
   useCommand("toggleLabel2", toggleLabel("wip"));
   useCommand("toggleLabel3", toggleLabel("waitingOn"));
   useCommand("toggleLabel4", toggleLabel("someday"));
+  useCommand("toggleLabel5", toggleLabel("blocked"));
+  useCommand("toggleLabel6", toggleLabel("deferred"));
   useCommand("editNotes", editIn("notes"));
   useCommand("editLabels", editIn("labels"));
   useCommand("moveToList", editIn("list"));

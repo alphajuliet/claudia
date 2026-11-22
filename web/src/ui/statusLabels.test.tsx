@@ -66,6 +66,21 @@ describe("e 1 to e 4 with status labels", () => {
   });
 });
 
+describe("e 5 and e 6", () => {
+  it("set blocked and deferred", async () => {
+    const water = task({ title: "Water", listId: garden.id, labels: ["home", "wip"] });
+    const fetchMock = stubApi([water], { labels: [...labels, { name: "blocked", status: true }, { name: "deferred", status: true }] });
+    renderAt(`/list/${garden.id}`);
+    await main().findByText("Water");
+    await new Promise((r) => setTimeout(r, 0));
+    await userEvent.keyboard("je5");
+    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${water.id}`)).toEqual([{ labels: ["home", "blocked"] }]));
+    expect(await screen.findByText("Changed wip to blocked")).toBeTruthy();
+    await userEvent.keyboard("e6");
+    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${water.id}`).at(-1)).toEqual({ labels: ["home", "deferred"] }));
+  });
+});
+
 describe("the Labels screen", () => {
   it("lists status labels first in their order, turns status on and off, and reorders", async () => {
     const fetchMock = stubApi([], { labels });

@@ -1,5 +1,5 @@
 export type CommandId =
-  | "next" | "previous" | "newTask" | "newSubtask" | "newHeading" | "moveUp" | "moveDown" | "indent" | "outdent" | "moveListUp" | "moveListDown" | "collapse" | "expand" | "open" | "close" | "complete" | "priorityHigh" | "priorityNormal" | "priorityLow" | "toggleLabel1" | "toggleLabel2" | "toggleLabel3" | "toggleLabel4" | "rename" | "editNotes" | "editLabels" | "editDue" | "editStart" | "editSnooze" | "moveToList" | "delete" | "toggleCompleted" | "toggleGrouping" | "undo" | "capture" | "search" | "help"
+  | "next" | "previous" | "newTask" | "newSubtask" | "newHeading" | "moveUp" | "moveDown" | "indent" | "outdent" | "moveListUp" | "moveListDown" | "collapse" | "expand" | "open" | "close" | "complete" | "priorityHigh" | "priorityNormal" | "priorityLow" | "toggleLabel1" | "toggleLabel2" | "toggleLabel3" | "toggleLabel4" | "toggleLabel5" | "toggleLabel6" | "rename" | "editNotes" | "editLabels" | "editDue" | "editStart" | "editSnooze" | "moveToList" | "delete" | "toggleCompleted" | "toggleGrouping" | "undo" | "capture" | "search" | "help"
   | "contextAll" | "contextWork" | "contextPersonal" | "contextHome"
   | "nextList" | "previousList" | "goList" | "goTaskList" | "goDashboard" | "goLabels" | "goInbox" | "goToday" | "goNext" | "goWip" | "goWaiting" | "goSomeday";
 
@@ -30,6 +30,8 @@ export const COMMANDS: Command[] = [
   { id: "toggleLabel2", label: "Toggle the wip label", keys: ["e 2"] },
   { id: "toggleLabel3", label: "Toggle the waitingOn label", keys: ["e 3"] },
   { id: "toggleLabel4", label: "Toggle the someday label", keys: ["e 4"] },
+  { id: "toggleLabel5", label: "Toggle the blocked label", keys: ["e 5"] },
+  { id: "toggleLabel6", label: "Toggle the deferred label", keys: ["e 6"] },
   { id: "priorityHigh", label: "Set priority to High", keys: ["p h"] },
   { id: "priorityNormal", label: "Set priority to Normal", keys: ["p n"] },
   { id: "priorityLow", label: "Set priority to Low", keys: ["p l"] },
