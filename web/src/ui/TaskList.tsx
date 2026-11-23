@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import type { Task } from "@claudia/shared";
 import { type TaskCreate, useCreateTask, useDeleteTask, useLabels, useLists, useMoveTask, usePendingCompletions, useSetCompleted, useTask, useTimeZone, useUpdateTask } from "../data/queries";
-import { formatDue, todayIn } from "../lib/dates";
+import { formatDue, splitIn, todayIn } from "../lib/dates";
+import { dueFields, quickDates } from "../lib/when";
 import { wrapIndex } from "../lib/keymap";
 import { displayItems, indentMove, moveFor, outdentMove, placeOf, stepMove, withoutDragged, type Item, type MoveRequest } from "../lib/reorder";
 import { isStatus, statusLabels, statusOf, withStatus } from "../lib/status";
@@ -518,6 +519,30 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
   useCommand("priorityHigh", setPriority("high"));
   useCommand("priorityNormal", setPriority("normal"));
   useCommand("priorityLow", setPriority("low"));
+  // d 1 to d 4: due today, tomorrow, this weekend or next week, as the Due field's quick choices (keeping a due time,
+  // except on a repeating task); d 0 clears it. With Undo.
+  const setDue = (pick: ((quick: ReturnType<typeof quickDates>) => string) | null) => () => {
+    if (current?.kind !== "task") return false;
+    const task = current;
+    const date = pick?.(quickDates(today)) ?? null;
+    const time = task.dueAt && !task.recurRule ? splitIn(task.dueAt, timeZone).time : null;
+    const patch = dueFields(date ? { date, time } : null, timeZone);
+    if (patch.dueDate === task.dueDate && patch.dueAt === task.dueAt) return;
+    const before = { dueDate: task.dueDate, dueAt: task.dueAt };
+    const fail = (e: Error) => toast.show({ message: e.message, error: true });
+    update.mutateAsync({ id: task.id, patch }).then(() => {
+      const title = plainText(task.title);
+      toast.show({
+        message: date ? `Due “${title}” ${formatDue(date, todayIn(timeZone)).text}` : `Cleared the due date of “${title}”`,
+        undo: () => { update.mutateAsync({ id: task.id, patch: before }).catch(fail); },
+      });
+    }, fail);
+  };
+  useCommand("dueToday", setDue((q) => q.today));
+  useCommand("dueTomorrow", setDue((q) => q.tomorrow));
+  useCommand("dueWeekend", setDue((q) => q.weekend));
+  useCommand("dueNextWeek", setDue((q) => q.nextWeek));
+  useCommand("dueClear", setDue(null));
   const onDelete = useDelete();
   useCommand("delete", () => {
     if (!current) return false;

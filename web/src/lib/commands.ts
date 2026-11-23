@@ -1,5 +1,5 @@
 export type CommandId =
-  | "next" | "previous" | "newTask" | "newSubtask" | "newHeading" | "moveUp" | "moveDown" | "indent" | "outdent" | "moveListUp" | "moveListDown" | "collapse" | "expand" | "open" | "close" | "complete" | "priorityHigh" | "priorityNormal" | "priorityLow" | "toggleLabel1" | "toggleLabel2" | "toggleLabel3" | "toggleLabel4" | "toggleLabel5" | "toggleLabel6" | "rename" | "editNotes" | "editLabels" | "editDue" | "editStart" | "editSnooze" | "moveToList" | "delete" | "toggleCompleted" | "toggleGrouping" | "undo" | "capture" | "search" | "help"
+  | "next" | "previous" | "newTask" | "newSubtask" | "newHeading" | "moveUp" | "moveDown" | "indent" | "outdent" | "moveListUp" | "moveListDown" | "collapse" | "expand" | "open" | "close" | "complete" | "priorityHigh" | "priorityNormal" | "priorityLow" | "dueToday" | "dueTomorrow" | "dueWeekend" | "dueNextWeek" | "dueClear" | "toggleLabel1" | "toggleLabel2" | "toggleLabel3" | "toggleLabel4" | "toggleLabel5" | "toggleLabel6" | "rename" | "editNotes" | "editLabels" | "editDue" | "editStart" | "editSnooze" | "moveToList" | "delete" | "toggleCompleted" | "toggleGrouping" | "undo" | "capture" | "search" | "help"
   | "contextAll" | "contextWork" | "contextPersonal" | "contextHome"
   | "nextList" | "previousList" | "goList" | "goTaskList" | "goDashboard" | "goLabels" | "goInbox" | "goToday" | "goNext" | "goWip" | "goWaiting" | "goSomeday";
 
@@ -35,6 +35,11 @@ export const COMMANDS: Command[] = [
   { id: "priorityHigh", label: "Set priority to High", keys: ["p h"] },
   { id: "priorityNormal", label: "Set priority to Normal", keys: ["p n"] },
   { id: "priorityLow", label: "Set priority to Low", keys: ["p l"] },
+  { id: "dueToday", label: "Due today", keys: ["d 1"] },
+  { id: "dueTomorrow", label: "Due tomorrow", keys: ["d 2"] },
+  { id: "dueWeekend", label: "Due this weekend", keys: ["d 3"] },
+  { id: "dueNextWeek", label: "Due next week", keys: ["d 4"] },
+  { id: "dueClear", label: "Clear the due date", keys: ["d 0"] },
   { id: "rename", label: "Edit title", keys: ["e t"] },
   { id: "editNotes", label: "Edit notes in the task details", keys: ["e n"] },
   { id: "editLabels", label: "Add a label in the task details", keys: ["e l"] },

@@ -1395,3 +1395,7 @@ button.swatch[aria-pressed="true"] { border-color: var(--accent); }
   .search-help td:first-child { white-space: normal; }
   .search-menu > span { display: none; }
 }
+
+/* The Due field's quick-choice numbers (1 to 4 pick them, as d 1 to d 4 do): keyboards only. */
+.when-key { min-width: 1.2em; padding: 0 0.25rem; margin-right: 0.35rem; font-size: 0.75em; color: var(--muted); }
+@media (pointer: coarse) { .when-key { display: none; } }

@@ -107,7 +107,7 @@ export interface WhenChoice { label: string; date: string; time?: string }
  * `shortcut` (the panel's fields) is the command (and an optional second, `also`) and pending edit that unfold it and
  * put the cursor in its date.
  */
-export function WhenField({ label, name, value, choices, today, nowTime, timeDisabled = false, dateOnly = false, showOverdue = false, collapsible = false, shortcut, status, onSave }: {
+export function WhenField({ label, name, value, choices, today, nowTime, timeDisabled = false, dateOnly = false, showOverdue = false, collapsible = false, numbered = false, shortcut, status, onSave }: {
   label: string;
   name: string;
   value: When | null;
@@ -118,6 +118,8 @@ export function WhenField({ label, name, value, choices, today, nowTime, timeDis
   dateOnly?: boolean;
   showOverdue?: boolean;
   collapsible?: boolean;
+  /** The choices show 1, 2, ... and those keys pick them while focus is on one (Due: the same as d 1 to d 4). */
+  numbered?: boolean;
   shortcut?: { command: CommandId; also?: CommandId; taskId: string; field: PendingField };
   status: SaveState;
   /** `quick` is true for a quick choice, false for Clear or a typed date or time. */
@@ -151,6 +153,10 @@ export function WhenField({ label, name, value, choices, today, nowTime, timeDis
     setUnfolded(false);
     toggle.current?.focus();
   };
+  const choose = (c: WhenChoice) => {
+    setUnfolded(false);
+    onSave({ date: c.date, time: noTime ? null : c.time ?? keptTime }, true);
+  };
   const current = shown ? (
     <span className={showOverdue && shown.overdue ? "due overdue" : undefined}>{shown.text}</span>
   ) : (
@@ -174,18 +180,25 @@ export function WhenField({ label, name, value, choices, today, nowTime, timeDis
         </div>
         {(!foldable || unfolded) && (
           <>
-            <div className="when-choices">
-              {choices.map((c) => (
+            <div className="when-choices" onKeyDown={numbered ? (e) => {
+              // With focus on a choice, 1 to 4 pick one, as d 1 to d 4 do from the list.
+              if (e.altKey || e.ctrlKey || e.metaKey) return;
+              const c = /^[1-9]$/.test(e.key) ? choices[Number(e.key) - 1] : undefined;
+              if (!c) return;
+              e.preventDefault();
+              e.stopPropagation();
+              choose(c);
+            } : undefined}>
+              {choices.map((c, i) => (
                 <button
                   key={c.label}
                   type="button"
                   className="quiet small"
                   aria-label={`${label}: ${c.label}`}
-                  onClick={() => {
-                    setUnfolded(false);
-                    onSave({ date: c.date, time: noTime ? null : c.time ?? keptTime }, true);
-                  }}
+                  aria-keyshortcuts={numbered ? String(i + 1) : undefined}
+                  onClick={() => choose(c)}
                 >
+                  {numbered && <kbd className="when-key" aria-hidden="true">{i + 1}</kbd>}
                   {c.label}
                 </button>
               ))}
@@ -244,6 +257,7 @@ export function DueField({ task, timeZone, onQuick, collapsible }: { task: Task;
       nowTime={nowTime}
       timeDisabled={Boolean(task.recurRule)}
       showOverdue
+      numbered
       collapsible={collapsible}
       shortcut={collapsible ? { command: "editDue", taskId: task.id, field: "due" } : undefined}
       status={state}
