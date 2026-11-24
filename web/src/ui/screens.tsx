@@ -4,13 +4,13 @@ import { Link, Redirect } from "wouter";
 import { useFolders, useLists, useTasks, useTimeZone, useViewTasks } from "../data/queries";
 import { todayIn } from "../lib/dates";
 import { listOrder, sidebarTree } from "../lib/sidebar";
-import { groupByDue, groupByList, isSnoozed, treeRows, type Row } from "../lib/tasks";
+import { groupByDue, groupByList, groupByPriority, isSnoozed, treeRows, type Row } from "../lib/tasks";
 import { findInbox, viewLabel, VIEWS, type ViewId } from "../lib/views";
 import { useContextFilter } from "./contextFilter";
 import { InlineRename, useRenameReported } from "./InlineRename";
 import { useCommand, useRunCommand } from "./keyboard";
 import { QuickAdd, type QuickAddTarget } from "./QuickAdd";
-import { useGrouping, type Grouping } from "./grouping";
+import { nextGrouping, useGrouping, type Grouping } from "./grouping";
 import { useShowCompleted } from "./showCompleted";
 import { TaskList, type Section } from "./TaskList";
 
@@ -75,13 +75,15 @@ function ShowCompletedButton({ toggle }: { toggle?: CompletedToggle | undefined 
   );
 }
 
-/** The Group toggle for a view's header (by list or by due date), with Shift+D. */
+const GROUPING_NAMES: Record<Grouping, string> = { list: "List", due: "Due date", priority: "Priority" };
+
+/** The Group toggle for a view's header (by list, due date or priority), with Shift+D. */
 function GroupButton({ grouping, onChange }: { grouping: Grouping; onChange: (g: Grouping) => void }) {
-  const flip = () => onChange(grouping === "list" ? "due" : "list");
+  const flip = () => onChange(nextGrouping(grouping));
   useCommand("toggleGrouping", flip);
   return (
-    <button type="button" className="quiet small" title="Group by list or by due date (Shift+D)" onClick={flip}>
-      Group: {grouping === "list" ? "List" : "Due date"}
+    <button type="button" className="quiet small" title="Group by list, due date or priority (Shift+D)" onClick={flip}>
+      Group: {GROUPING_NAMES[grouping]}
     </button>
   );
 }
@@ -156,7 +158,14 @@ function useDueSections(tasks: Task[] | undefined): Section[] {
   return groupByDue(shown, todayIn(timeZone), timeZone, order).map((g) => ({ key: `due:${g.bucket}`, title: g.title, rows: g.rows }));
 }
 
-/** The views that can be grouped by due date as well as by list. */
+/** A view's tasks grouped by priority (High, Normal, Low), each task a row of its own. */
+function usePrioritySections(tasks: Task[] | undefined): Section[] {
+  const { order } = useListOrder();
+  const shown = (tasks ?? []).filter((t) => !isSnoozed(t));
+  return groupByPriority(shown, order).map((g) => ({ key: `priority:${g.priority}`, title: g.title, rows: g.rows }));
+}
+
+/** The views that can be grouped by due date or priority as well as by list. */
 const GROUPABLE: ReadonlySet<ViewId> = new Set(["today", "next", "wip", "waiting"]);
 
 export function ViewScreen({ id }: { id: string }) {
@@ -185,11 +194,12 @@ function BuiltInView({ id, name }: { id: ViewId; name: string }) {
   const done = useViewTasks(show ? viewId : null, context, { status: "completed", keepPrevious: true });
   const tasks = combine(open, done, show);
   const [grouping, setGrouping] = useGrouping(id);
-  const byDue = GROUPABLE.has(id) && grouping === "due";
+  const how = GROUPABLE.has(id) ? grouping : "list";
   const byList = useGroupedSections(tasks.data, true);
   const byDate = useDueSections(tasks.data);
-  const sections = byDue ? byDate : byList;
-  // Grouped by date, each row says which list it's in.
+  const byPriority = usePrioritySections(tasks.data);
+  const sections = how === "due" ? byDate : how === "priority" ? byPriority : byList;
+  // Grouped other than by list, each row says which list it's in.
   const listName = (t: Task) => lists.data?.find((l) => l.id === t.listId)?.name;
   const noInbox = id === "inbox" && lists.isSuccess && !inbox;
   return (
@@ -206,7 +216,7 @@ function BuiltInView({ id, name }: { id: ViewId; name: string }) {
           // The Inbox is a single list, so its group title would only repeat the heading.
           sections={id === "inbox" ? sections.map((s) => ({ ...s, title: undefined })) : sections}
           empty={id === "inbox" ? "Inbox zero." : "Nothing here."}
-          rowNote={byDue ? listName : undefined}
+          rowNote={how === "list" ? undefined : listName}
         />
       )}
     </>

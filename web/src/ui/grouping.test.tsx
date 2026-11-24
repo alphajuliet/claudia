@@ -10,7 +10,7 @@ const groupButton = () => screen.getByRole("button", { name: /^Group:/ });
 
 function nextTasks() {
   stubApi([
-    task({ title: "Post the parcel", listId: errands.id, labels: ["next"], dueDate: addDays(today, 1) }),
+    task({ title: "Post the parcel", listId: errands.id, labels: ["next"], dueDate: addDays(today, 1), priority: "high" }),
     task({ title: "Water the seedlings", listId: garden.id, labels: ["next"], dueDate: today }),
     task({ title: "Buy compost", listId: garden.id, labels: ["next"] }),
     task({ title: "Pay the fine", listId: errands.id, labels: ["next"], dueDate: addDays(today, -1) }),
@@ -32,6 +32,15 @@ describe("grouping a view", () => {
     expect(titles()).toEqual(["Pay the fine", "Water the seedlings", "Post the parcel", "Buy compost"]);
     expect(note("Buy compost")).toBe("Garden");
     expect(note("Pay the fine")).toBe("Errands");
+
+    await userEvent.click(groupButton());
+    expect(groupButton().textContent).toBe("Group: Priority");
+    expect(sectionTitles()).toEqual(["High", "Normal"]);
+    expect(titles()).toEqual(["Post the parcel", "Pay the fine", "Water the seedlings", "Buy compost"]);
+    expect(note("Buy compost")).toBe("Garden");
+
+    await userEvent.click(groupButton());
+    expect(groupButton().textContent).toBe("Group: List");
   });
 
   it("remembers the choice per view, and Shift+D switches it back", async () => {
@@ -51,6 +60,8 @@ describe("grouping a view", () => {
     renderAt("/next");
     await main().findByText("Buy compost");
     expect(groupButton().textContent).toBe("Group: Due date");
+    await userEvent.keyboard("{Shift>}D{/Shift}");
+    expect(groupButton().textContent).toBe("Group: Priority");
     await userEvent.keyboard("{Shift>}D{/Shift}");
     expect(sectionTitles()).toEqual(["Errands", "Garden"]);
   });

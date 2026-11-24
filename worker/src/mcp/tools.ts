@@ -54,7 +54,7 @@ const LANGUAGE =
   "AND, OR, NOT, -term, parentheses (a space means AND). Names ignore case and a leading emoji, and take * as a wildcard; quote names with spaces (list:\"Home admin\"). " +
   "Open, unsnoozed tasks (not headings) unless it says otherwise. " +
   "For example: \"#next is:available\", \"folder:Work (#wip OR due:<=today)\", \"completed:>=today-7d\", \"list:Garden -has:due\". " +
-  "sort: due, start, priority, created, updated, title or list, with -desc for reverse (due-desc). group: list, due, label, status, none, or label:wip,next for a label order.";
+  "sort: due, start, priority, created, updated, title or list, with -desc for reverse (due-desc). group: list, due, priority, label, status, none, or label:wip,next for a label order.";
 const SORT = z.string().optional().describe("Overrides sort: in the query, e.g. due or due-desc");
 const GROUP = z.string().optional().describe("Overrides group: in the query, e.g. status or label:wip,next");
 

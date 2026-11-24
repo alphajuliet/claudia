@@ -1,5 +1,5 @@
 import type { List, SearchGroup, SearchSort, Task } from "@claudia/shared";
-import { byPriority, dueDateOf, groupByDue, groupByList, type Row } from "./tasks";
+import { byPriority, dueDateOf, groupByDue, groupByList, PRIORITY_GROUPS, type Row } from "./tasks";
 
 export interface SearchSection { key: string; title?: string; rows: Row[] }
 
@@ -51,7 +51,7 @@ const flat = (tasks: Task[]): Row[] => tasks.map((task) => ({ task, depth: 0 }))
 
 /**
  * Search results as sections. By list: in sidebar order, each in outline order by priority, or flat in the sort if
- * one is chosen. By due: the views' buckets. By label: each task once, under its first label in the given order (then
+ * one is chosen. By due: the views' buckets. By priority: High, Normal, Low (those with tasks). By label: each task once, under its first label in the given order (then
  * alphabetical), with "No label" last. By status: each status label in order (those with tasks), then "No status".
  * None: one section.
  */
@@ -71,6 +71,12 @@ export function searchSections(tasks: Task[], how: { sort: SearchSort; group: Se
         title: g.title,
         rows: isDefault(sort) ? g.rows : flat(g.rows.map((r) => r.task).sort(order)),
       }));
+    case "priority":
+      return PRIORITY_GROUPS.map(({ id, title }) => ({
+        key: `priority:${id}`,
+        title,
+        rows: flat(tasks.filter((t) => t.priority === id).sort(order)),
+      })).filter((s) => s.rows.length > 0);
     case "label": {
       const given = group.labels ?? [];
       const seen = new Set(given.map((l) => l.toLowerCase()));

@@ -49,7 +49,7 @@ export const COMMANDS: Command[] = [
   { id: "moveToList", label: "Move task to another list", keys: ["e m"] },
   { id: "delete", label: "Delete task", keys: ["Delete", "Backspace"] },
   { id: "toggleCompleted", label: "Show or hide completed tasks", keys: ["C"] },
-  { id: "toggleGrouping", label: "Group a view by list or by due date", keys: ["D"] },
+  { id: "toggleGrouping", label: "Group a view by list, due date or priority", keys: ["D"] },
   { id: "undo", label: "Undo the last change (complete, snooze or move)", keys: ["z"] },
   { id: "capture", label: "Add a task", keys: ["c"] },
   { id: "search", label: "Search", keys: ["/", "Mod+f"] },

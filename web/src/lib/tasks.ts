@@ -83,6 +83,30 @@ export function rowsUnder(rows: Row[], id: string): string[] {
   return out;
 }
 
+export const PRIORITY_GROUPS: { id: Task["priority"]; title: string }[] = [
+  { id: "high", title: "High" },
+  { id: "normal", title: "Normal" },
+  { id: "low", title: "Low" },
+];
+
+export interface PriorityGroup { priority: Task["priority"]; title: string; rows: Row[] }
+
+/**
+ * Tasks grouped by priority (High, Normal, Low; empty groups left out). Within a group: by the list's place in
+ * `listOrder`, then position. Every task is a row of its own, since a subtask's priority needn't match its parent's.
+ */
+export function groupByPriority(tasks: Task[], listOrder: string[]): PriorityGroup[] {
+  const rank = new Map(listOrder.map((id, i) => [id, i]));
+  const sorted = [...tasks].sort((a, b) =>
+    (rank.get(a.listId) ?? Infinity) - (rank.get(b.listId) ?? Infinity)
+    || (a.position < b.position ? -1 : a.position > b.position ? 1 : 0));
+  return PRIORITY_GROUPS.map(({ id, title }) => ({
+    priority: id,
+    title,
+    rows: sorted.filter((t) => t.priority === id).map((task) => ({ task, depth: 0 })),
+  })).filter((g) => g.rows.length > 0);
+}
+
 export type DueBucket = "overdue" | "today" | "tomorrow" | "week" | "month" | "later" | "none";
 export const DUE_BUCKETS: { id: DueBucket; title: string }[] = [
   { id: "overdue", title: "Overdue" },

@@ -32,6 +32,7 @@ const SORTS: { value: string; label: string }[] = [
 const GROUPS: { value: string; label: string }[] = [
   { value: "list", label: "List" },
   { value: "due", label: "Due date" },
+  { value: "priority", label: "Priority" },
   { value: "label", label: "Label" },
   { value: "status", label: "Status" },
   { value: "none", label: "None" },
@@ -49,7 +50,7 @@ const EXAMPLES: [string, string][] = [
   ["is:available  is:snoozed  is:completed", "Also open, recurring, heading, subtask, inbox"],
   ["has:due  -has:start", "Also notes, labels, status, parent, subtask"],
   ["#next AND (due:<=today OR #wip)", "AND, OR, NOT, -term and brackets; a space means AND"],
-  ["sort:due-desc  group:label", 'Sort (due, start, created, updated, title, priority) and group (list, due, label, status, none, "label:wip,next")'],
+  ["sort:due-desc  group:label", 'Sort (due, start, created, updated, title, priority) and group (list, due, priority, label, status, none, "label:wip,next")'],
 ];
 
 function CheatSheet() {

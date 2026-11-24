@@ -360,7 +360,7 @@ export function parseSearch(q: string): ParsedSearch {
         if (!sort) throw invalid(`sort: is list, priority, due, start, created, updated or title, optionally with -desc (due-desc), not "${value}"`, columnOf(node));
       } else {
         group = parseGroup(value);
-        if (!group) throw invalid(`group: is list, due, label, status, none, or "label:wip,next", not "${value}"`, columnOf(node));
+        if (!group) throw invalid(`group: is list, due, priority, label, status, none, or "label:wip,next", not "${value}"`, columnOf(node));
       }
       cuts.push([node.location.start, node.location.end]);
       return null;

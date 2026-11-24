@@ -46,6 +46,17 @@ describe("searchSections", () => {
     ]);
   });
 
+  it("groups by priority, High to Low, leaving out empty ones", () => {
+    expect(shape(searchSections(tasks, { sort: { by: "title", desc: false }, group: { by: "priority" } }, ctx))).toEqual([
+      ["High", ["a2"]],
+      ["Normal", ["a1", "b1", "b2"]],
+    ]);
+    const low = [...tasks, task({ title: "c1", priority: "low" })];
+    expect(shape(searchSections(low, { sort: { by: "list", desc: false }, group: { by: "priority" } }, ctx)).map(([t]) => t)).toEqual([
+      "High", "Normal", "Low",
+    ]);
+  });
+
   it("puts each task under its first label, given ones first, then alphabetical, then No label", () => {
     expect(shape(searchSections(tasks, { sort: { by: "title", desc: false }, group: { by: "label", labels: ["wip", "Next"] } }, ctx))).toEqual([
       ["wip", ["a2"]],

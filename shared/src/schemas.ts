@@ -326,7 +326,7 @@ export const TaskQuerySchema = z.object({
 
 // Search: the query language is described in docs/plans/2026-11-16-search-language-design.md.
 const SortParam = z.string().refine((s) => parseSort(s) !== null, "sort is a key (list, priority, due, start, created, updated, title), optionally with -desc");
-const GroupParam = z.string().refine((s) => parseGroup(s) !== null, "group is list, due, label, status, none, or label:a,b");
+const GroupParam = z.string().refine((s) => parseGroup(s) !== null, "group is list, due, priority, label, status, none, or label:a,b");
 export const SearchQuerySchema = z.object({
   q: z.string().default("").openapi({
     description:

@@ -231,6 +231,11 @@ describe("search", () => {
     expect((await failure("(#next")).message).toContain("isn't finished");
   });
 
+  it("accepts group:priority", async () => {
+    expect((await api("GET", `/api/search?q=${encodeURIComponent("group:priority")}`)).body.group).toEqual({ by: "priority" });
+    expect((await api("GET", "/api/search?q=&group=priority")).body.group).toEqual({ by: "priority" });
+  });
+
   it("rejects bad sort and group parameters", async () => {
     expect((await api("GET", "/api/search?q=&sort=colour")).status).toBe(400);
     expect((await api("GET", "/api/search?q=&group=label:")).status).toBe(400);
