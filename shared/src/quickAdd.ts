@@ -16,3 +16,18 @@ export function parseQuickAdd(text: string): { title: string; labels: string[] }
   if (!words.length) return { title: text.trim(), labels: [] };
   return { title: words.join(" "), labels };
 }
+
+/** A list marker (`-`, `*`, `•`, `+`, `1.`, `2)`) and/or a Markdown checkbox (`[ ]`, `[x]`) at the start of a line. */
+const MARKER = /^(?:(?:[-*•+]|\d+[.)])\s+)?(?:\[[ xX]\]\s+)?/;
+
+/**
+ * One task per non-blank line of pasted text, for adding subtasks: list markers and checkboxes are dropped and each
+ * line is read as quick add (`#labels`). A line that is only a marker keeps it as its title.
+ */
+export function parseLines(text: string): { title: string; labels: string[] }[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => parseQuickAdd(line.replace(MARKER, "") || line));
+}

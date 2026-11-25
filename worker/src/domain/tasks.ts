@@ -6,8 +6,8 @@
 import type { z } from "@hono/zod-openapi";
 import type { BatchItem } from "drizzle-orm/batch";
 import { generateNKeysBetween } from "fractional-indexing";
-import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, not, or, sql, type SQL } from "drizzle-orm";
-import type { TaskCreateSchema, TaskMoveSchema, TaskQuerySchema, TaskUpdateSchema } from "@claudia/shared";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, not, or, sql, type SQL } from "drizzle-orm";
+import { MAX_SUBTASK_LINES, parseLines, type TaskCreateSchema, type TaskMoveSchema, type TaskQuerySchema, type TaskUpdateSchema } from "@claudia/shared";
 import { labels, lists, taskLabels, tasks } from "../db/schema";
 import { retryOnConflict, runBatch, type Db } from "../lib/db";
 import { ApiError, notFound } from "../lib/errors";
@@ -481,4 +481,129 @@ export async function promoteDeferred(db: Db, at = new Date()): Promise<number> 
     await updateTask(db, "system", id, { labels: [...names.filter((n) => n.toLowerCase() !== DEFERRED), NEXT] });
   }
   return due.length;
+}
+
+/** Live tasks under `id` that are still open, at every level, in tree order: under a completed one, none are. */
+async function openSubtree(db: Db, id: string): Promise<Row[]> {
+  const found: Row[] = [];
+  let parents = [id];
+  while (parents.length) {
+    const children: Row[] = [];
+    for (const part of chunk(parents)) {
+      children.push(...(await db.select().from(tasks).where(and(live, isNull(tasks.completedAt), inArray(tasks.parentId, part)))));
+    }
+    found.push(...children);
+    parents = children.map((c) => c.id);
+  }
+  return found;
+}
+
+/**
+ * Copies a task just below itself, under the same parent, with its fields and labels and its open subtasks at every
+ * level (in their order). The copy is open, even of a completed task, and leaves `metadata` behind, since that
+ * describes where the original came from. Each copy is logged as created, naming what it was duplicated from.
+ */
+export function duplicateTask(db: Db, actor: Actor, id: string) {
+  return retryOnConflict(async () => {
+    const original = await getRow(db, id);
+    const subtree = await openSubtree(db, id);
+    const at = now();
+    const copyOf = new Map<string, string>(); // original ID -> its copy's ID
+    const copy = (r: Row, fields: Partial<Row>): Row => {
+      const row: Row = { ...r, id: newId(), completedAt: null, metadata: null, createdAt: at, updatedAt: at, deletedAt: null, ...fields };
+      copyOf.set(r.id, row.id);
+      return row;
+    };
+    const root = copy(original, { position: await positionFor(db, tasks, and(live, inScope(original.listId, original.parentId)), { afterId: id }) });
+    // Subtasks keep their positions: they sit among their copied siblings only.
+    const rows = [root, ...subtree.map((r) => copy(r, { parentId: copyOf.get(r.parentId!)! }))];
+
+    const names = await labelNamesFor(db, [id, ...subtree.map((r) => r.id)]);
+    const labelIds = new Map<string, string[]>();
+    for (const part of chunk([id, ...subtree.map((r) => r.id)])) {
+      for (const l of await db.select().from(taskLabels).where(inArray(taskLabels.taskId, part))) {
+        labelIds.set(l.taskId, [...(labelIds.get(l.taskId) ?? []), l.labelId]);
+      }
+    }
+    const originalOf = new Map([...copyOf].map(([from, to]) => [to, from]));
+    const statements: BatchItem<"sqlite">[] = [];
+    for (const row of rows) {
+      const from = originalOf.get(row.id)!;
+      const ids = labelIds.get(from) ?? [];
+      statements.push(
+        db.insert(tasks).values(row),
+        ...(ids.length ? [db.insert(taskLabels).values(ids.map((labelId) => ({ taskId: row.id, labelId })))] : []),
+        eventQuery(db, { entityType: "task", entityId: row.id, type: "created", after: { ...snapshot(row, names.get(from) ?? []), duplicatedFrom: from }, actor }),
+      );
+    }
+    await runBatch(db, statements);
+    return { ...toTask(root, names.get(id) ?? []), subtasks: subtree.length };
+  });
+}
+
+/**
+ * Adds subtasks under a task from text, one per line (see `parseLines`), after the subtasks it has, in the order
+ * given. Tried again if another request took a position or made one of the new labels first.
+ */
+export function addSubtasks(db: Db, actor: Actor, parentId: string, text: string) {
+  const lines = parseLines(text);
+  if (!lines.length) throw new ApiError(422, "no_subtasks", "Give at least one line with a title");
+  if (lines.length > MAX_SUBTASK_LINES) throw new ApiError(422, "too_many_subtasks", `At most ${MAX_SUBTASK_LINES} lines at a time`);
+  return retryOnConflict(async () => {
+    const parent = await getRow(db, parentId);
+    await checkParent(db, { kind: "task" }, parent.listId, parentId);
+
+    const scope = and(live, inScope(parent.listId, parentId));
+    const [last] = await db.select({ position: tasks.position }).from(tasks).where(scope).orderBy(desc(tasks.position)).limit(1);
+    const positions = generateNKeysBetween(last?.position ?? null, null, lines.length);
+    // Labels are made once for every line that names them.
+    const given = await Promise.all(lines.map((l) => oneStatus(db, l.labels)));
+    const { pending, byName } = await resolveLabelIds(db, given.flat(), actor);
+
+    const at = now();
+    const statements: BatchItem<"sqlite">[] = [...pending];
+    const made = lines.map((line, i) => {
+      const row: Row = {
+        id: newId(), listId: parent.listId, parentId, kind: "task", position: positions[i]!, title: line.title, notes: null,
+        dueDate: null, dueAt: null, startDate: null, snoozedUntil: null, recurRule: null, recurFrom: null, priority: "normal",
+        completedAt: null, metadata: null, createdAt: at, updatedAt: at, deletedAt: null,
+      };
+      const own = [...new Set(given[i]!.map((g) => g.toLowerCase()))].map((g) => byName.get(g)!);
+      const labelNames = own.map((l) => l.name).sort((a, b) => a.localeCompare(b));
+      const labelIds = own.map((l) => l.id);
+      statements.push(
+        db.insert(tasks).values(row),
+        ...(labelIds.length ? [db.insert(taskLabels).values(labelIds.map((labelId) => ({ taskId: row.id, labelId })))] : []),
+        eventQuery(db, { entityType: "task", entityId: row.id, type: "created", after: snapshot(row, labelNames), actor }),
+      );
+      return toTask(row, labelNames);
+    });
+    await runBatch(db, statements);
+    return { tasks: made };
+  });
+}
+
+/**
+ * Reopens a task's completed subtasks at every level, leaving the task itself as it is: for a checklist used again,
+ * such as under a repeating task (whose completion leaves its subtasks alone). `subtasks` counts them.
+ */
+export async function reopenSubtasks(db: Db, actor: Actor, id: string) {
+  const task = await getRow(db, id);
+  const descendants = (await subtreeIds(db, id)).filter((x) => x !== id);
+  const done: { id: string; completedAt: string | null }[] = [];
+  for (const part of chunk(descendants)) {
+    done.push(...(await db.select({ id: tasks.id, completedAt: tasks.completedAt }).from(tasks).where(and(inArray(tasks.id, part), live, isNotNull(tasks.completedAt)))));
+  }
+  if (done.length) {
+    const at = now();
+    const statements: BatchItem<"sqlite">[] = [];
+    for (const t of done) {
+      statements.push(
+        db.update(tasks).set({ completedAt: null, updatedAt: at }).where(eq(tasks.id, t.id)),
+        eventQuery(db, { entityType: "task", entityId: t.id, type: "uncompleted", before: { completedAt: t.completedAt }, after: { completedAt: null, via: id }, actor }),
+      );
+    }
+    await runBatch(db, statements);
+  }
+  return { ...(await respond(db, task)), subtasks: done.length };
 }

@@ -5,6 +5,7 @@ import {
   LABEL_COLOURS,
   LabelColourSchema,
   LabelNameSchema,
+  MAX_SUBTASK_LINES,
   VIEW_IDS,
   placementShape,
   taskCreateShape,
@@ -193,6 +194,29 @@ export const TOOLS: ToolDef[] = [
     access: "write",
     input: strict({ id: id("task") }),
     request: (a) => ({ method: "POST", path: `/api/tasks/${a.id}/uncomplete` }),
+  }),
+  tool({
+    name: "duplicate_task",
+    description:
+      "Copy a task just below itself (under the same parent), with its notes, dates, repeat, priority and labels and its open subtasks at every level. The copy is open even if the original was completed. Returns the copy, with subtasks counting the subtasks copied.",
+    access: "write",
+    input: strict({ id: id("task") }),
+    request: (a) => ({ method: "POST", path: `/api/tasks/${a.id}/duplicate` }),
+  }),
+  tool({
+    name: "add_subtasks",
+    description:
+      `Add several subtasks under a task at once, from text with one per line (at most ${MAX_SUBTASK_LINES}). They go after its existing subtasks, in order. List markers (-, *, 1.) and checkboxes ([ ]) are dropped, and #words become labels (missing ones are created). For a single subtask with dates or notes, use create_task with parentId.`,
+    access: "write",
+    input: strict({ id: id("parent task"), text: z.string().min(1).describe("One subtask title per line, e.g. \"Passport #travel\\nTickets\"") }),
+    request: (a) => ({ method: "POST", path: `/api/tasks/${a.id}/subtasks`, body: { text: a.text } }),
+  }),
+  tool({
+    name: "reopen_subtasks",
+    description: "Mark every completed subtask of a task (at every level) as not completed, so a checklist can be used again. The task itself is left as it is.",
+    access: "write",
+    input: strict({ id: id("task") }),
+    request: (a) => ({ method: "POST", path: `/api/tasks/${a.id}/reopen-subtasks` }),
   }),
 
   // ---- Lists and folders

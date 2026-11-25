@@ -205,6 +205,24 @@ export const TaskCompletionSchema = TaskSchema.extend({
   subtasks: z.number().int().openapi({ description: "Open subtasks completed (or reopened) with it" }),
 }).openapi("TaskCompletion");
 
+export const TaskCopySchema = TaskSchema.extend({
+  subtasks: z.number().int().openapi({ description: "Open subtasks copied with it, at every level" }),
+}).openapi("TaskCopy");
+
+/** Most lines one paste of subtasks takes. */
+export const MAX_SUBTASK_LINES = 200;
+
+export const SubtasksCreateSchema = z
+  .object({
+    text: z.string().min(1).max(50_000).openapi({
+      description: `One subtask per line (at most ${MAX_SUBTASK_LINES}); blank lines are skipped, list markers (-, *, 1.) and checkboxes ([ ]) dropped, and #labels read as quick add does`,
+      example: "- Passport #travel\n- Tickets",
+    }),
+  })
+  .openapi("SubtasksCreate");
+
+export const SubtasksCreatedSchema = z.object({ tasks: z.array(TaskSchema) }).openapi("SubtasksCreated");
+
 export const taskFieldShapes = {
   title: z.string().min(1),
   notes: z.string().nullable(),

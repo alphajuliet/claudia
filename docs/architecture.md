@@ -103,13 +103,13 @@ Every capability the web app has exists in the API. The Zod schemas in `shared/`
 - the MCP tool input schemas (`mcp/tools.ts` reuses the shapes, converted to JSON Schema),
 - parsing responses in the web app (`data/queries.ts` parses with the same schemas).
 
-Resources: `folders`, `lists`, `tasks` (including `move`, `complete`, `uncomplete`), `labels`, `filters` (smart views: saved searches, run with `/api/filters/{id}/tasks`), `views` (built-in views and their counts), `search` (tasks matching a query in the search language), `counts` (per-list counts for the sidebar), `capture` (one line into the Inbox), `settings`, `tokens`, `me`, `import` and `backup`.
+Resources: `folders`, `lists`, `tasks` (including `move`, `complete`, `uncomplete`, `duplicate`, `subtasks` to add several from text, and `reopen-subtasks`), `labels`, `filters` (smart views: saved searches, run with `/api/filters/{id}/tasks`), `views` (built-in views and their counts), `search` (tasks matching a query in the search language), `counts` (per-list counts for the sidebar), `capture` (one line into the Inbox), `settings`, `tokens`, `me`, `import` and `backup`.
 
 ### Routes and domain
 
 Routes parse the request and call plain functions; the rules live in `worker/src/domain/`:
 
-- **`domain/tasks.ts`**: creating, reading, updating, moving, completing and deleting tasks, and the shared query conditions (`openTask`, `dueBy`, `activeBy`, `hasLabel`, `notSnoozed`). Each change writes its rows and its event in one batch.
+- **`domain/tasks.ts`**: creating, reading, updating, moving, completing, duplicating and deleting tasks, adding subtasks from pasted lines and reopening a task's subtasks, and the shared query conditions (`openTask`, `dueBy`, `activeBy`, `hasLabel`, `notSnoozed`). Each change writes its rows and its event in one batch.
 - **`domain/views.ts`**: the built-in views (Inbox, Today, Next, WIP, Waiting, Someday). Each is a search query (`VIEWS` in `shared/src/schemas.ts`: `is:inbox`, `due:<=today OR start:<=today`, `#next`, …) run through `domain/search.ts` with the search defaults (open, unsnoozed tasks, not headings, in the chosen context's lists), so the web app, MCP, the counts and a typed search agree. `GET /api/views` gives each view's query.
 
 - **`domain/search.ts`**: the search language behind `GET /api/search`. liqe parses a Lucene-style query; this module lifts `sort:` and `group:` from its top level, checks every term against the task fields and compiles it to SQL, reusing the conditions in `tasks.ts`. Unless the query says otherwise it shows open, unsnoozed tasks (not headings) in the context's lists (`listsInContext`); `searchCondition` applies those defaults, and the built-in views and smart views run through it too. The response carries the sort and grouping in effect; the web app builds the groups (`web/src/lib/search.ts`), since list order is the sidebar's. See `docs/plans/2026-11-16-search-language-design.md`.
@@ -169,7 +169,7 @@ API tokens look like `cl_…`. Only their SHA-256 hash is stored, and `last_used
 - An **API-token** caller's own token is forwarded as the bearer.
 - An **OAuth** caller is sent with an internal key that is random per isolate and never leaves it (`lib/internal.ts`), plus the grant's scopes. Admin is never granted this way.
 
-Incoming `X-Claudia-*` headers are never forwarded. Read tools (search, get, views, list folders, lists, labels and filters) are always offered. Write tools (create, update, move and complete tasks; create, update and move lists and folders; labels; create, update and move filters) are offered only with `write`. The resource URL in `index.ts` is hard-coded to production.
+Incoming `X-Claudia-*` headers are never forwarded. Read tools (search, get, views, list folders, lists, labels and filters) are always offered. Write tools (create, update, move, complete and duplicate tasks, add and reopen subtasks; create, update and move lists and folders; labels; create, update and move filters) are offered only with `write`. The resource URL in `index.ts` is hard-coded to production.
 
 ### Scheduled work and backups
 
@@ -220,6 +220,7 @@ Completing, snoozing (which sets the start date) and moving to another list offe
 ## Getting data in
 
 - **Quick add** in the app and **`POST /api/capture`** (the iOS Shortcut) share the parser in `shared/src/quickAdd.ts`: `#labels`, plus a date or time at the end of the text.
+- **Pasted subtasks** (`n v` in the app, `POST /api/tasks/{id}/subtasks`, MCP `add_subtasks`): one subtask per line, with list markers and checkboxes dropped and `#labels` read (`parseLines` in `shared/src/quickAdd.ts`), at most 200 at a time.
 - **Email** to `inbox@claudia.alphajuliet.com`: Email Routing hands it to the Worker's `email` handler (`domain/email.ts`). An allowed, authenticated sender's email becomes a task: Claude (Haiku, with structured output) reads it into a title, list, labels and dates, falling back to quick add on the subject, and the text becomes the notes. See [`email-capture.md`](email-capture.md).
 - **Godspeed import**: `godspeed:fetch` downloads the account to `worker/godspeed-export/`, and `godspeed:import` sends it through `POST /api/import`. Import IDs are derived from Godspeed's, so it is safe to repeat.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseQuickAdd } from "./quickAdd";
+import { parseLines, parseQuickAdd } from "./quickAdd";
 
 describe("parseQuickAdd", () => {
   it("takes #labels out of the title", () => {
@@ -32,5 +32,29 @@ describe("parseQuickAdd", () => {
   it("handles plain text and empty input", () => {
     expect(parseQuickAdd("Water the plants")).toEqual({ title: "Water the plants", labels: [] });
     expect(parseQuickAdd("   ")).toEqual({ title: "", labels: [] });
+  });
+});
+
+describe("parseLines", () => {
+  it("makes a task of each non-blank line, with its #labels", () => {
+    expect(parseLines("Passport #travel\n\n  Tickets  \r\nCharger #next #travel\n")).toEqual([
+      { title: "Passport", labels: ["travel"] },
+      { title: "Tickets", labels: [] },
+      { title: "Charger", labels: ["next", "travel"] },
+    ]);
+  });
+
+  it("drops list markers and checkboxes from the start of a line", () => {
+    expect(parseLines("- One\n* Two\n• Three\n+ Four\n1. Five\n2) Six\n- [ ] Seven\n- [x] Eight\n[ ] Nine\n\t-  Ten").map((t) => t.title)).toEqual([
+      "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+    ]);
+  });
+
+  it("keeps a marker that is the whole line, and one not followed by a space", () => {
+    expect(parseLines("-\n-5 degrees\n2026. A year").map((t) => t.title)).toEqual(["-", "-5 degrees", "A year"]);
+  });
+
+  it("gives nothing for blank text", () => {
+    expect(parseLines(" \n\t\n")).toEqual([]);
   });
 });

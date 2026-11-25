@@ -13,13 +13,14 @@ export const chunk = <T>(items: T[], size = 90): T[][] =>
 /**
  * Turn label names into ids. Names are case-insensitive; labels that don't
  * exist are created and soft-deleted ones are revived. The returned `pending`
- * statements must run in the same batch as the change that uses the ids.
+ * statements must run in the same batch as the change that uses the ids. `byName` maps each lower-case name given to
+ * its label.
  */
 export async function resolveLabelIds(
   db: Db,
   names: string[],
   actor: Actor,
-): Promise<{ ids: string[]; names: string[]; pending: BatchItem<"sqlite">[] }> {
+): Promise<{ ids: string[]; names: string[]; pending: BatchItem<"sqlite">[]; byName: Map<string, { id: string; name: string }> }> {
   const wanted = new Map<string, string>(); // lowercase -> name as given first
   for (const n of names) if (!wanted.has(n.toLowerCase())) wanted.set(n.toLowerCase(), n);
 
@@ -32,11 +33,13 @@ export async function resolveLabelIds(
   const ids: string[] = [];
   const canonical: string[] = [];
   const pending: BatchItem<"sqlite">[] = [];
+  const byName = new Map<string, { id: string; name: string }>();
   for (const [key, name] of wanted) {
     const existing = found.get(key);
     if (existing) {
       ids.push(existing.id);
       canonical.push(existing.name);
+      byName.set(key, { id: existing.id, name: existing.name });
       if (existing.deletedAt) {
         pending.push(
           db.update(labels).set({ deletedAt: null }).where(eq(labels.id, existing.id)),
@@ -47,13 +50,14 @@ export async function resolveLabelIds(
       const id = newId();
       ids.push(id);
       canonical.push(name);
+      byName.set(key, { id, name });
       pending.push(
         db.insert(labels).values({ id, name, createdAt: now() }),
         eventQuery(db, { entityType: "label", entityId: id, type: "created", after: { name }, actor }),
       );
     }
   }
-  return { ids, names: canonical.sort((a, b) => a.localeCompare(b)), pending };
+  return { ids, names: canonical.sort((a, b) => a.localeCompare(b)), pending, byName };
 }
 
 /**

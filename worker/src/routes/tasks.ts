@@ -1,14 +1,17 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   IdParam,
+  SubtasksCreateSchema,
+  SubtasksCreatedSchema,
   TaskCompletionSchema,
+  TaskCopySchema,
   TaskCreateSchema,
   TaskMoveSchema,
   TaskQuerySchema,
   TaskSchema,
   TaskUpdateSchema,
 } from "@claudia/shared";
-import { createTask, deleteTask, findTasks, getTask, moveTask, setCompleted, updateTask } from "../domain/tasks";
+import { addSubtasks, createTask, deleteTask, duplicateTask, findTasks, getTask, moveTask, reopenSubtasks, setCompleted, updateTask } from "../domain/tasks";
 import { commonErrors, jsonBody, jsonResponse, newRouter, notFoundError } from "../lib/router";
 
 const tag = ["Tasks"];
@@ -99,6 +102,43 @@ export const taskRoutes = newRouter()
       responses: { 200: jsonResponse(TaskCompletionSchema, "Reopened"), ...commonErrors, ...notFoundError },
     }),
     (c) => setCompleted(c.var.db, c.var.actor, c.req.valid("param").id, false).then((t) => c.json(t, 200)),
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/api/tasks/{id}/duplicate",
+      tags: tag,
+      summary: "Duplicate a task with its open subtasks",
+      description:
+        "The copy goes just below the original, under the same parent, with its notes, dates, repeat, priority and labels, and its open subtasks at every level in order. It is open even if the original was completed. `subtasks` counts the subtasks copied.",
+      request: { params: IdParam },
+      responses: { 201: jsonResponse(TaskCopySchema, "Duplicated"), ...commonErrors, ...notFoundError },
+    }),
+    async (c) => c.json(await duplicateTask(c.var.db, c.var.actor, c.req.valid("param").id), 201),
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/api/tasks/{id}/subtasks",
+      tags: tag,
+      summary: "Add subtasks from text, one per line",
+      description: "Each non-blank line becomes a subtask, after the task's existing subtasks and in the order given. List markers and checkboxes are dropped, and #labels are read as quick add does.",
+      request: { params: IdParam, body: jsonBody(SubtasksCreateSchema) },
+      responses: { 201: jsonResponse(SubtasksCreatedSchema, "Created"), ...commonErrors, ...notFoundError },
+    }),
+    async (c) => c.json(await addSubtasks(c.var.db, c.var.actor, c.req.valid("param").id, c.req.valid("json").text), 201),
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/api/tasks/{id}/reopen-subtasks",
+      tags: tag,
+      summary: "Reopen every completed subtask of a task",
+      description: "At every level, so a checklist can be used again. The task itself is left as it is. `subtasks` counts those reopened.",
+      request: { params: IdParam },
+      responses: { 200: jsonResponse(TaskCompletionSchema, "Reopened"), ...commonErrors, ...notFoundError },
+    }),
+    async (c) => c.json(await reopenSubtasks(c.var.db, c.var.actor, c.req.valid("param").id), 200),
   )
   .openapi(
     createRoute({

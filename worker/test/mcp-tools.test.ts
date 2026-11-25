@@ -15,10 +15,11 @@ const req = (name: string, args: object) => {
 };
 
 describe("tool list", () => {
-  it("has the 22 expected tools and no deletes or admin tools", () => {
+  it("has the 28 expected tools and no deletes or admin tools", () => {
     expect(TOOLS.map((t) => t.name).sort()).toEqual([
-      "complete_task", "create_folder", "create_filter", "create_label", "create_list", "create_task",
+      "add_subtasks", "complete_task", "create_folder", "create_filter", "create_label", "create_list", "create_task",
       "get_task", "get_view", "list_filters", "list_folders", "list_labels", "list_lists", "list_views", "move_filter", "move_folder", "move_list",
+      "duplicate_task", "reopen_subtasks",
       "move_task", "run_filter", "search_tasks", "uncomplete_task", "update_filter",
       "update_folder", "update_label", "update_list", "update_task",
     ].sort());
@@ -78,6 +79,12 @@ describe("request mapping", () => {
   it("complete and uncomplete post with no body", () => {
     expect(req("complete_task", { id: ID })).toEqual({ method: "POST", path: `/api/tasks/${ID}/complete` });
     expect(req("uncomplete_task", { id: ID })).toEqual({ method: "POST", path: `/api/tasks/${ID}/uncomplete` });
+  });
+
+  it("duplicate, add_subtasks and reopen_subtasks post to the task", () => {
+    expect(req("duplicate_task", { id: ID })).toEqual({ method: "POST", path: `/api/tasks/${ID}/duplicate` });
+    expect(req("add_subtasks", { id: ID, text: "A\nB" })).toEqual({ method: "POST", path: `/api/tasks/${ID}/subtasks`, body: { text: "A\nB" } });
+    expect(req("reopen_subtasks", { id: ID })).toEqual({ method: "POST", path: `/api/tasks/${ID}/reopen-subtasks` });
   });
 
   it("creates folders, lists, labels and filters", () => {

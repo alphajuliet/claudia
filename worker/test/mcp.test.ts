@@ -63,9 +63,9 @@ describe("authentication", () => {
 });
 
 describe("tools/list", () => {
-  it("gives a write token all 25 tools, with JSON Schemas and hints", async () => {
+  it("gives a write token all 28 tools, with JSON Schemas and hints", async () => {
     const tools = await listTools(write);
-    expect(tools).toHaveLength(25);
+    expect(tools).toHaveLength(28);
     for (const t of tools) {
       expect(t.inputSchema.type).toBe("object");
       expect(t.annotations.destructiveHint).toBe(false);
@@ -126,6 +126,13 @@ describe("working through the tools", () => {
     expect((await call(write, "list_folders")).data.map((f: any) => f.name)).toEqual(["Home"]);
     expect((await call(write, "list_labels")).data.map((l: any) => l.name)).toEqual(["next", "wip"]);
     expect((await call(write, "get_task", { id: a.id })).data.title).toBe("Paint");
+
+    const pasted = (await call(write, "add_subtasks", { id: a.id, text: "- Sand #wip\n- Prime" })).data.tasks;
+    expect(pasted.map((t: any) => [t.title, t.labels])).toEqual([["Sand", ["wip"]], ["Prime", []]]);
+    await call(write, "complete_task", { id: pasted[0].id });
+    expect((await call(write, "reopen_subtasks", { id: a.id })).data).toMatchObject({ id: a.id, subtasks: 1 });
+    const copy = (await call(write, "duplicate_task", { id: a.id })).data;
+    expect(copy).toMatchObject({ title: a.title, subtasks: 3 });
   });
 
   it("applies the default limit of 50", async () => {
