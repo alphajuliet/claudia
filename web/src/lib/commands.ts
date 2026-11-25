@@ -1,5 +1,5 @@
 export type CommandId =
-  | "next" | "previous" | "newTask" | "newSubtask" | "newHeading" | "moveUp" | "moveDown" | "indent" | "outdent" | "moveListUp" | "moveListDown" | "collapse" | "expand" | "open" | "close" | "complete" | "priorityHigh" | "priorityNormal" | "priorityLow" | "dueToday" | "dueTomorrow" | "dueWeekend" | "dueNextWeek" | "dueClear" | "toggleLabel1" | "toggleLabel2" | "toggleLabel3" | "toggleLabel4" | "toggleLabel5" | "toggleLabel6" | "rename" | "editNotes" | "editLabels" | "editDue" | "editStart" | "editSnooze" | "moveToList" | "delete" | "toggleCompleted" | "toggleGrouping" | "undo" | "capture" | "search" | "help"
+  | "next" | "previous" | "newTask" | "newSubtask" | "newHeading" | "pasteSubtasks" | "duplicate" | "reopenSubtasks" | "moveUp" | "moveDown" | "indent" | "outdent" | "moveListUp" | "moveListDown" | "collapse" | "expand" | "open" | "close" | "complete" | "priorityHigh" | "priorityNormal" | "priorityLow" | "dueToday" | "dueTomorrow" | "dueWeekend" | "dueNextWeek" | "dueClear" | "toggleLabel1" | "toggleLabel2" | "toggleLabel3" | "toggleLabel4" | "toggleLabel5" | "toggleLabel6" | "rename" | "editNotes" | "editLabels" | "editDue" | "editStart" | "editSnooze" | "moveToList" | "delete" | "toggleCompleted" | "toggleGrouping" | "undo" | "capture" | "search" | "help"
   | "contextAll" | "contextWork" | "contextPersonal" | "contextHome"
   | "nextList" | "previousList" | "goList" | "goTaskList" | "goDashboard" | "goLabels" | "goInbox" | "goToday" | "goNext" | "goWip" | "goWaiting" | "goSomeday";
 
@@ -15,6 +15,8 @@ export const COMMANDS: Command[] = [
   { id: "newTask", label: "New task after this one", keys: ["n t"] },
   { id: "newSubtask", label: "New subtask of this task", keys: ["n s"] },
   { id: "newHeading", label: "New heading in this list", keys: ["n h"] },
+  { id: "pasteSubtasks", label: "Paste subtasks under this task, one per line", keys: ["n v"] },
+  { id: "duplicate", label: "Duplicate task with its open subtasks", keys: ["n d"] },
   { id: "moveUp", label: "Move task up", keys: ["K", "Alt+ArrowUp"] },
   { id: "moveDown", label: "Move task down", keys: ["J", "Alt+ArrowDown"] },
   { id: "indent", label: "Indent task under the one above", keys: ["L"] },
@@ -26,6 +28,7 @@ export const COMMANDS: Command[] = [
   { id: "open", label: "Open task details", keys: ["Enter", "o"] },
   { id: "close", label: "Close task details", keys: ["Escape"] },
   { id: "complete", label: "Complete task", keys: ["x"] },
+  { id: "reopenSubtasks", label: "Mark all subtasks not completed", keys: ["e c"] },
   { id: "toggleLabel1", label: "Toggle the next label", keys: ["e 1"] },
   { id: "toggleLabel2", label: "Toggle the wip label", keys: ["e 2"] },
   { id: "toggleLabel3", label: "Toggle the waitingOn label", keys: ["e 3"] },

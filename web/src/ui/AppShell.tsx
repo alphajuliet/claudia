@@ -85,6 +85,9 @@ function Shell() {
   useCommand("capture", covered);
   useCommand("newTask", covered);
   useCommand("newSubtask", covered);
+  useCommand("pasteSubtasks", covered);
+  useCommand("duplicate", covered);
+  useCommand("reopenSubtasks", covered);
 
   // However a new task's panel closes (Escape, Done, another task, another screen), a task left as it was made goes.
   const discard = useDiscardUntouched();

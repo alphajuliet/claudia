@@ -5,7 +5,7 @@ import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import { VIEWS, type Filter, type Folder, type Label, type LabelColour, type List, type Task, type ViewId } from "@claudia/shared";
+import { VIEWS, parseLines, type Filter, type Folder, type Label, type LabelColour, type List, type Task, type ViewId } from "@claudia/shared";
 import { todayIn } from "../lib/dates";
 import { folderPosition, type FolderMove } from "../lib/folderMove";
 import { listPosition, type ListMove } from "../lib/listMove";
@@ -362,6 +362,41 @@ export function stubApi(tasks: Task[], opts: StubOptions = {}) {
       if (!t) return json({ error: { code: "not_found", message: "Task not found" } }, 404);
       const saved = moveIn(store, t, JSON.parse(String(init.body)) as MoveBody);
       return saved ? json(saved) : json({ error: { code: "invalid_placement", message: "Sibling not found in this scope" } }, 422);
+    }
+    // Duplicate: a copy just after it with its open subtasks; subtasks: one per line after the others; reopen-subtasks:
+    // every completed subtask open again. As `worker/src/domain/tasks.ts` does them, more simply.
+    const copied = pathname!.match(/^\/api\/tasks\/(\w+)\/(duplicate|subtasks|reopen-subtasks)$/);
+    if (copied && init?.method === "POST") {
+      changed = true;
+      const t = store.get(copied[1]!);
+      if (!t) return json({ error: { code: "not_found", message: "Task not found" } }, 404);
+      const siblings = (parentId: string | null) => [...store.values()].filter((x) => x.listId === t.listId && x.parentId === parentId).sort(byPosition);
+      if (copied[2] === "duplicate") {
+        const next = siblings(t.parentId).find((x) => x.position > t.position);
+        const copyOf = (from: Task, fields: Partial<Task>): Task => {
+          const children = [...store.values()].filter((x) => x.parentId === from.id && x.completedAt === null);
+          const saved: Task = { ...from, ...fields, id: task({ title: from.title, listId: from.listId }).id, completedAt: null, metadata: null };
+          store.set(saved.id, saved);
+          for (const child of children) copyOf(child, { parentId: saved.id });
+          return saved;
+        };
+        const root = copyOf(t, { position: generateKeyBetween(t.position, next?.position ?? null) });
+        return json({ ...root, subtasks: descendants(root.id).length }, 201);
+      }
+      if (copied[2] === "subtasks") {
+        const lines = parseLines((JSON.parse(String(init.body)) as { text: string }).text);
+        if (!lines.length) return json({ error: { code: "no_subtasks", message: "Give at least one line with a title" } }, 422);
+        let after = siblings(t.id).at(-1)?.position ?? null;
+        const made = lines.map((l) => {
+          const sub = task({ listId: t.listId, parentId: t.id, title: l.title, labels: l.labels, position: (after = generateKeyBetween(after, null)) });
+          store.set(sub.id, sub);
+          return sub;
+        });
+        return json({ tasks: made }, 201);
+      }
+      const done = descendants(t.id).filter((d) => d.completedAt !== null);
+      for (const x of done) store.set(x.id, { ...x, completedAt: null });
+      return json({ ...t, subtasks: done.length });
     }
     const m = pathname!.match(/^\/api\/tasks\/(\w+)\/(complete|uncomplete)$/);
     if (m && init?.method === "POST") {

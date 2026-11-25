@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import type { Task } from "@claudia/shared";
-import { type TaskCreate, useCreateTask, useDeleteTask, useLabels, useLists, useMoveTask, usePendingCompletions, useSetCompleted, useTask, useTimeZone, useUpdateTask } from "../data/queries";
+import { type TaskCreate, useAddSubtasks, useCreateTask, useDeleteTask, useDuplicateTask, useReopenSubtasks, useLabels, useLists, useMoveTask, usePendingCompletions, useSetCompleted, useTask, useTimeZone, useUpdateTask } from "../data/queries";
 import { formatDue, splitIn, todayIn } from "../lib/dates";
 import { dueFields, quickDates } from "../lib/when";
 import { wrapIndex } from "../lib/keymap";
@@ -13,6 +13,7 @@ import { BottomSheet } from "./BottomSheet";
 import { DueField, SnoozeField } from "./DateFields";
 import { useCommand } from "./keyboard";
 import { InlineMarkdown, plainText } from "./Markdown";
+import { PasteSubtasks } from "./PasteSubtasks";
 import { Disclosure, RENAME_EVENT, TaskRow } from "./TaskRow";
 import { markMade, requestEdit, useSelectedTask, type PendingField } from "./selection";
 import { useToast } from "./Toast";
@@ -587,6 +588,56 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
   useCommand("newHeading", reorder ? () => {
     make({ listId: reorder.listId, parentId: null, kind: "heading", title: NEW_HEADING_TITLE, ...headingPlace(order, target) });
   } : undefined);
+  // n v: paste subtasks under the highlighted (or open) task, n d: duplicate it, e c: reopen its subtasks. Each says
+  // what it did in a toast; adding and duplicating can be undone (by deleting what they made).
+  const remove = useDeleteTask();
+  const fail = (e: Error) => toast.show({ message: e.message, error: true });
+  const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+  const [pasting, setPasting] = useState<Task | null>(null);
+  const addSubtasks = useAddSubtasks();
+  useCommand("pasteSubtasks", () => {
+    if (!target) return false;
+    if (target.kind === "heading" || target.completedAt) return; // As for n s.
+    setPasting(target);
+  });
+  const onPaste = (text: string) => {
+    const parent = pasting!;
+    setPasting(null);
+    addSubtasks.mutateAsync({ parent, text }).then(({ tasks: made }) => {
+      setCollapsed(parent.id, false);
+      toast.show({
+        message: `Added ${plural(made.length, "subtask")} to “${plainText(parent.title)}”`,
+        undo: () => { for (const task of made) remove.mutateAsync({ task }).catch(fail); },
+      });
+    }, fail);
+  };
+  const duplicate = useDuplicateTask();
+  useCommand("duplicate", () => {
+    if (!target || target.kind !== "task") return false;
+    if (duplicate.isPending) return;
+    const original = target;
+    duplicate.mutateAsync(original).then(({ subtasks, ...copy }) => {
+      awaitTask(copy.id);
+      if (selectedId) select(copy.id);
+      toast.show({
+        message: `Duplicated “${plainText(original.title)}”${subtasks ? ` with ${plural(subtasks, "subtask")}` : ""}`,
+        undo: () => {
+          // Its panel, if it's still showing, goes back to the original.
+          if (new URLSearchParams(window.location.search).get("task") === copy.id) select(original.id);
+          remove.mutateAsync({ task: copy }).catch(fail);
+        },
+      });
+    }, fail);
+  });
+  const reopen = useReopenSubtasks();
+  useCommand("reopenSubtasks", () => {
+    if (!target || target.kind !== "task") return false;
+    const task = target;
+    reopen.mutateAsync(task).then(({ subtasks }) => {
+      if (subtasks) setCollapsed(task.id, false);
+      toast.show({ message: subtasks ? `Marked ${plural(subtasks, "subtask")} not completed` : "No completed subtasks" });
+    }, fail);
+  });
   // e n, e l, e m, e d, e s and e z with the panel closed: open the highlighted task's panel on that field. (With the panel open, its
   // fields take these first.)
   const editIn = (field: PendingField) => () => {
@@ -676,6 +727,7 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
   return (
     <div className={split === undefined ? "task-sections" : "task-sections split"} ref={drag.ref} onPointerDown={drag.onPointerDown}>
       {sheet && <RowSheet sheet={sheet} timeZone={timeZone} onClose={closeSheet} />}
+      {pasting && <PasteSubtasks parent={pasting} onAdd={onPaste} onClose={() => setPasting(null)} />}
       {split === undefined ? sectionViews : (
         <>
           <div className="task-column">{sectionViews.slice(0, split)}</div>

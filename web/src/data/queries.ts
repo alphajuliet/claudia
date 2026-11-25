@@ -1,4 +1,4 @@
-import { CountsSchema, FilterSchema, SearchResultSchema, type SearchResult, FolderSchema, LabelSchema, ListSchema, TaskCompletionSchema, TaskSchema, ViewSummarySchema, type ContextFilter, type CONTEXTS, type Filter, type Folder, type Label, type LabelColour, type List, type Task, type ViewId } from "@claudia/shared";
+import { CountsSchema, FilterSchema, SubtasksCreatedSchema, TaskCopySchema, SearchResultSchema, type SearchResult, FolderSchema, LabelSchema, ListSchema, TaskCompletionSchema, TaskSchema, ViewSummarySchema, type ContextFilter, type CONTEXTS, type Filter, type Folder, type Label, type LabelColour, type List, type Task, type ViewId } from "@claudia/shared";
 import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { keepPreviousData, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { DEFAULT_TIME_ZONE } from "../lib/dates";
@@ -321,6 +321,46 @@ export function useCreateTask() {
       if (task.labels?.length) void queryClient.invalidateQueries({ queryKey: ["labels"] });
       refetchWhenLast(queryClient);
     },
+  });
+}
+
+/**
+ * Duplicates a task just below itself, with its open subtasks. Like a create, the lists are refetched rather than
+ * updated at once.
+ */
+export function useDuplicateTask() {
+  const { api } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: taskWriteKey("duplicate"),
+    mutationFn: async (task: Task) => json(await api(`/api/tasks/${task.id}/duplicate`, { method: "POST" }), TaskCopySchema),
+    onSettled: () => refetchWhenLast(queryClient),
+  });
+}
+
+/** Adds subtasks under a task from text, one per line (`#labels` read as quick add does). */
+export function useAddSubtasks() {
+  const { api } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: taskWriteKey("subtasks"),
+    mutationFn: async ({ parent, text }: { parent: Task; text: string }) =>
+      json(await api(`/api/tasks/${parent.id}/subtasks`, send("POST", { text })), SubtasksCreatedSchema),
+    onSettled: (made) => {
+      if (made?.tasks.some((t) => t.labels.length)) void queryClient.invalidateQueries({ queryKey: ["labels"] });
+      refetchWhenLast(queryClient);
+    },
+  });
+}
+
+/** Reopens every completed subtask of a task, at every level; the lists are refetched to show them. */
+export function useReopenSubtasks() {
+  const { api } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: taskWriteKey("reopen-subtasks"),
+    mutationFn: async (task: Task) => json(await api(`/api/tasks/${task.id}/reopen-subtasks`, { method: "POST" }), TaskCompletionSchema),
+    onSettled: () => refetchWhenLast(queryClient),
   });
 }
 
