@@ -1108,6 +1108,10 @@ button.when-toggle:hover > span { text-decoration: underline; text-decoration-co
     padding-top: max(0.5rem, var(--safe-top));
     border-bottom: 1px solid var(--border);
     background: var(--bg);
+    /* Swipes across it change the context (TopBar), so the browser mustn't take them for a pan. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
   }
   button.topbar-menu { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch); min-height: var(--touch); padding: 0; margin-left: -0.5rem; border-color: transparent; color: var(--fg); }
   .menu-icon { width: 1.6rem; height: 1.6rem; }

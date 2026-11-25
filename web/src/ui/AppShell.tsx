@@ -17,6 +17,7 @@ import { Sidebar } from "./Sidebar";
 import { TaskDetail } from "./TaskDetail";
 import { focusTask } from "./TaskList";
 import { ToastProvider } from "./Toast";
+import { TopBar } from "./TopBar";
 
 const GO: [CommandId, string][] = [
   ["goDashboard", "/dashboard"], ["goInbox", "/inbox"], ["goToday", "/today"], ["goNext", "/next"], ["goWip", "/wip"], ["goWaiting", "/waiting"], ["goSomeday", "/someday"], ["goLabels", "/labels"],
@@ -112,12 +113,12 @@ function Shell() {
     <ContextFilterProvider>
       <ToastProvider>
         <div className={["shell", drawerOpen && "drawer-open", selectedId && "detail-open"].filter(Boolean).join(" ")}>
-          <header className="topbar">
+          <TopBar>
             <button ref={menu} type="button" className="quiet topbar-menu" aria-label="Menu" aria-expanded={drawerOpen} aria-controls="sidebar" onClick={() => setDrawerOpen((o) => !o)}>
               <MenuIcon />
             </button>
             <span className="topbar-title"><Logo />Claudia</span>
-          </header>
+          </TopBar>
           <Sidebar onNavigate={close} drawerOpen={drawerOpen} onCloseDrawer={dismissDrawer} />
           {drawerOpen && <div className="backdrop" aria-hidden="true" onClick={dismissDrawer} />}
           <main className="content">

@@ -193,7 +193,7 @@ One responsive layout covers three devices:
 
 - **Desktop**: a sidebar (views, smart views, folders and lists, narrowed by the All/Work/Personal/Home context), the task list, and the task panel beside it.
 - **iPad**: the same panes, with a 280px sidebar on touch screens. The sidebar becomes a drawer (320px, at most 85% of the width) below 900px, and from 700px wide the panel sits beside the list at 340px. The sidebar never scrolls sideways: a long name ends in an ellipsis.
-- **Phone**: the list full-screen, with the task as a sheet. Rows swipe right to complete and left for Date and Snooze. Touch screens get a compact layout with 36px rows on a phone and 40px on an iPad.
+- **Phone**: the list full-screen, with the task as a sheet. Rows swipe right to complete and left for Date and Snooze. A swipe across the title bar (`ui/TopBar.tsx`, phone and iPad) changes the context: left for the next, right for the one before. Touch screens get a compact layout with 36px rows on a phone and 40px on an iPad.
 
 Lists, folders and smart views are managed from the sidebar. Each one, and the Lists heading, has a ⋯ menu (`ui/RowMenu.tsx`), shown on hover with a mouse and always on touch. New lists and folders are named in place, and empty ones can be deleted (a folder with a list, smart view or subfolder in it isn't empty). Smart views sit in their folder after the lists, or under a Smart views heading when in no folder; that heading opens and closes the section, remembered on the device. All three drag to a new place with the same gesture as tasks (`ui/useListDrag.ts`, with the rules in `lib/listMove.ts`, `lib/folderMove.ts` and `lib/filterMove.ts`).
 
