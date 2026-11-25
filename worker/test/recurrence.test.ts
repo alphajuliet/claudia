@@ -2,9 +2,18 @@ import { describe, expect, it } from "vitest";
 import { addDays, daysBetween, isValidRule, nextDueDate, startOfDayIn, todayIn } from "../src/lib/recurrence";
 
 describe("nextDueDate, repeat from due", () => {
-  it("completed late: next occurrence after today, not after the old due date", () => {
+  it("completed late: the next occurrence from today, not after the old due date", () => {
     // Due Sat 24 Oct, completed Wed 4 Nov: next Saturday is 7 Nov.
     expect(nextDueDate("FREQ=WEEKLY;BYDAY=SA", "due", "2026-10-24", "2026-11-04")).toBe("2026-11-07");
+  });
+  it("completed late on an occurrence: due today", () => {
+    // Daily, due yesterday, completed today.
+    expect(nextDueDate("FREQ=DAILY", "due", "2026-11-24", "2026-11-25")).toBe("2026-11-25");
+    expect(nextDueDate("FREQ=DAILY", "due", "2026-11-20", "2026-11-25")).toBe("2026-11-25");
+    // Weekly on Monday, due Mon 16 Nov, completed Mon 23 Nov.
+    expect(nextDueDate("FREQ=WEEKLY;BYDAY=MO", "due", "2026-11-16", "2026-11-23")).toBe("2026-11-23");
+    // Every 2 days from Fri 20 Nov: 22, 24, 26 Nov. Completed 25 Nov -> 26 Nov.
+    expect(nextDueDate("FREQ=DAILY;INTERVAL=2", "due", "2026-11-20", "2026-11-25")).toBe("2026-11-26");
   });
   it("completed on the due day: the next occurrence", () => {
     expect(nextDueDate("FREQ=WEEKLY;BYDAY=SA", "due", "2026-10-24", "2026-10-24")).toBe("2026-10-31");
@@ -15,6 +24,8 @@ describe("nextDueDate, repeat from due", () => {
   it("keeps the fortnightly phase when late", () => {
     // Due Sat 24 Oct, every 2 weeks: 24 Oct, 7 Nov, 21 Nov. Completed Wed 4 Nov -> 7 Nov.
     expect(nextDueDate("FREQ=WEEKLY;INTERVAL=2;BYDAY=SA", "due", "2026-10-24", "2026-11-04")).toBe("2026-11-07");
+    // Completed on Sat 7 Nov, the next occurrence -> 7 Nov.
+    expect(nextDueDate("FREQ=WEEKLY;INTERVAL=2;BYDAY=SA", "due", "2026-10-24", "2026-11-07")).toBe("2026-11-07");
     // Completed Sun 8 Nov -> 21 Nov (not 14 Nov).
     expect(nextDueDate("FREQ=WEEKLY;INTERVAL=2;BYDAY=SA", "due", "2026-10-24", "2026-11-08")).toBe("2026-11-21");
   });

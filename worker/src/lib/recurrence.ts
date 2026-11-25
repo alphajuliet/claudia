@@ -52,13 +52,14 @@ export function isValidRule(rule: string): boolean {
 
 /**
  * The next due date (YYYY-MM-DD) after completing a recurring task, or null if the rule has run out.
- * From `due`: the first occurrence after the later of the old due date and today, keeping the rule's
- * phase. From `completion` (or with no due date): the first occurrence after today.
+ * From `due`, keeping the rule's phase: the first occurrence after the old due date, or, if that was before today
+ * (completed late), the first on or after today, so a daily task due yesterday is due today. From `completion` (or
+ * with no due date): the first occurrence after today.
  */
 export function nextDueDate(rule: string, from: "due" | "completion", due: string | null, today: string): string | null {
   const anchor = from === "due" && due !== null ? due : today;
-  const after = anchor > today ? anchor : today;
-  const next = new RRule({ ...RRule.parseString(rule), dtstart: toUtc(anchor) }).after(toUtc(after), false);
+  const late = anchor < today;
+  const next = new RRule({ ...RRule.parseString(rule), dtstart: toUtc(anchor) }).after(toUtc(late ? today : anchor), late);
   return next ? toDate(next) : null;
 }
 

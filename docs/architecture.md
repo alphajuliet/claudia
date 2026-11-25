@@ -148,7 +148,7 @@ Every change writes a row to `events`: entity type and ID, event type, `before` 
 
 ### Recurrence
 
-Recurring tasks have an RRULE (daily or longer) and `recur_from` (`due` or `completion`). Nothing runs on a schedule: completing a recurring task advances it in place (`setCompleted` in `domain/tasks.ts`, with `lib/recurrence.ts`). The due date moves to the next occurrence, the start date shifts by the same number of days (which can make a task with no status deferred) and the snooze clears. A `completed` event records the old and new dates. Tasks with a due time (`due_at`) don't recur yet; the web app disables times on repeating tasks.
+Recurring tasks have an RRULE (daily or longer) and `recur_from` (`due` or `completion`). Nothing runs on a schedule: completing a recurring task advances it in place (`setCompleted` in `domain/tasks.ts`, with `lib/recurrence.ts`). The due date moves to the next occurrence (from `due`: after the old due date, or on or after today if it was late; from `completion`: after today), the start date shifts by the same number of days (which can make a task with no status deferred) and the snooze clears. A `completed` event records the old and new dates. Tasks with a due time (`due_at`) don't recur yet; the web app disables times on repeating tasks.
 
 ### Authentication and scopes
 
