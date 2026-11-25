@@ -43,6 +43,27 @@ describe("n t", () => {
     await waitFor(() => expect(main().queryByText("Prune the roses")).not.toBeNull());
   });
 
+  it("highlights the new task, so the keys act on it once its title is in, and the panel stays open", async () => {
+    const { fetchMock } = await list([a(), b()]);
+    await userEvent.keyboard("nt");
+    const field = await titleField();
+    await userEvent.keyboard("Prune the roses{Enter}");
+    await waitFor(() => expect(row("Prune the roses").classList.contains("highlighted")).toBe(true));
+    expect(row("Weed the beds").classList.contains("highlighted")).toBe(false);
+    expect(field.isConnected).toBe(true);
+    const id = row("Prune the roses").querySelector("[data-task-id]")?.getAttribute("data-task-id") ?? row("Prune the roses").getAttribute("data-task-id");
+    await userEvent.keyboard("e1");
+    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${id}`).at(-1)).toEqual({ labels: ["next"] }));
+  });
+
+  it("highlights a new subtask, too", async () => {
+    await list([a(), b()]);
+    await userEvent.keyboard("ns");
+    await titleField();
+    await userEvent.keyboard("Mulch first{Enter}");
+    await waitFor(() => expect(row("Mulch first").classList.contains("highlighted")).toBe(true));
+  });
+
   it("keeps a task given a title when the panel closes", async () => {
     const { fetchMock } = await list([a()]);
     await userEvent.keyboard("jnt");

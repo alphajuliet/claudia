@@ -229,6 +229,9 @@ function useHighlight(order: Task[]) {
   const ids = order.map((t) => t.id).join(" ");
 
   const highlight = (t: Task) => setState({ path: location, id: t.id });
+  // A task just made (n t, n s), to highlight once it shows here. Focus stays where it is: in its panel.
+  const awaited = useRef<{ path: string; id: string } | null>(null);
+  const awaitTask = (id: string) => { awaited.current = { path: location, id }; };
 
   // A new screen starts without a highlight (views share one list, so it isn't remounted).
   const shownAt = useRef(location);
@@ -260,6 +263,12 @@ function useHighlight(order: Task[]) {
   // has no key to follow, and not when a task is already open (j and k start from that one).
   // After G, the task it was pressed on instead, once its list shows.
   useEffect(() => {
+    const made = awaited.current?.path === location ? order.find((t) => t.id === awaited.current!.id) : undefined;
+    if (made) {
+      awaited.current = null;
+      setState({ path: location, id: made.id });
+      return;
+    }
     const came = arriving?.path === location ? order.find((t) => t.id === arriving!.id) : undefined;
     if (came) {
       arriving = null;
@@ -291,7 +300,7 @@ function useHighlight(order: Task[]) {
     if (selectedId && selectedId !== t.id) select(t.id, { follow: true });
   };
 
-  return { highlightId, current, highlight, move, goTo };
+  return { highlightId, current, highlight, move, goTo, awaitTask };
 }
 
 /** Which sheet is up, for which task. */
@@ -438,7 +447,7 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
     collapsed,
   }));
   const order = shown ? shownSections.flatMap((s) => [...(s.heading ? [s.heading] : []), ...s.rows.map((r) => r.task)]) : [];
-  const { highlightId, current, highlight, move, goTo } = useHighlight(order);
+  const { highlightId, current, highlight, move, goTo, awaitTask } = useHighlight(order);
   const { openId, setOpenId } = useOpenRow();
   // Completing or reopening the open row (its checkbox, a swipe) closes it, so it doesn't spring open again later.
   const onComplete = (t: Task) => {
@@ -548,13 +557,15 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
     if (!current) return false;
     onDelete(current, () => { if (selectedId === current.id) select(null); });
   });
-  // n t and n s make the task and open its panel to fill in; closing it untouched takes the task away again (`Shell`).
+  // n t and n s make the task, open its panel to fill in and highlight it once it shows, so the keys act on it. Closing
+  // the panel untouched takes the task away again (`Shell`).
   const create = useCreateTask();
   const toast = useToast();
   const make = (fields: TaskCreate) => {
     if (create.isPending) return;
     create.mutateAsync(fields).then((saved) => {
       markMade(saved);
+      awaitTask(saved.id);
       select(saved.id);
     }, (e: Error) => toast.show({ message: e.message, error: true }));
   };
