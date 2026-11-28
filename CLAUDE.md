@@ -67,6 +67,6 @@ Run from the repo root:
 - `npm run db:generate -w @claudia/worker`: generate a migration from `worker/src/db/schema.ts` (add `--custom` for hand-written SQL such as triggers)
 - `npm run db:migrate:local -w @claudia/worker`: apply migrations to the local D1 (`db:migrate:remote` for production)
 
-- Operations (backups, token minting, the Godspeed import, connecting MCP clients, iPhone capture, web sign-in): the `claudia-ops` skill in `.claude/skills/claudia-ops/SKILL.md`.
+- Operations (backups, token minting, connecting MCP clients, iPhone capture, web sign-in): the `claudia-ops` skill in `.claude/skills/claudia-ops/SKILL.md`.
 
 The OpenAPI spec is served at `/api/openapi.json`. Clients send `X-Claudia-Client` (`web`, `mcp`, `shortcut`, `cli`, `import`) so events record who made a change. Worker tests run inside workerd with `@cloudflare/vitest-plugin` against a local D1. Test storage is shared across tests, so reset tables in `beforeEach`.

@@ -18,7 +18,7 @@ flowchart LR
     cc["Claude Code<br/>(API token)"]
     shortcut["iOS Shortcut<br/>(capture)"]
     mail["Email<br/>(inbox@claudia...)"]
-    cli["Scripts<br/>(token, Godspeed import)"]
+    cli["Scripts<br/>(token minting)"]
   end
 
   subgraph Worker["Cloudflare Worker: claudia.alphajuliet.com"]
@@ -61,7 +61,7 @@ An npm workspaces monorepo, TypeScript throughout:
 | Workspace | What it holds |
 | --- | --- |
 | `shared/` | Zod schemas for every API shape (`schemas.ts`), plus date helpers (`dates.ts`, `when.ts`) and the quick-add parser (`quickAdd.ts`) that the Worker and the web app both use. |
-| `worker/` | The Worker: API routes, domain rules, MCP server, OAuth consent page, backups, D1 schema and migrations, and scripts (token minting, Godspeed import). |
+| `worker/` | The Worker: API routes, domain rules, MCP server, OAuth consent page, backups, D1 schema and migrations, and a script for minting tokens. |
 | `web/` | The Vite + React web app. `npm run build` writes `web/dist`, which the Worker serves. |
 
 ```
@@ -103,7 +103,7 @@ Every capability the web app has exists in the API. The Zod schemas in `shared/`
 - the MCP tool input schemas (`mcp/tools.ts` reuses the shapes, converted to JSON Schema),
 - parsing responses in the web app (`data/queries.ts` parses with the same schemas).
 
-Resources: `folders`, `lists`, `tasks` (including `move`, `complete`, `uncomplete`, `duplicate`, `subtasks` to add several from text, and `reopen-subtasks`), `labels`, `filters` (smart views: saved searches, run with `/api/filters/{id}/tasks`), `views` (built-in views and their counts), `search` (tasks matching a query in the search language), `counts` (per-list counts for the sidebar), `capture` (one line into the Inbox), `settings`, `tokens`, `me`, `import` and `backup`.
+Resources: `folders`, `lists`, `tasks` (including `move`, `complete`, `uncomplete`, `duplicate`, `subtasks` to add several from text, and `reopen-subtasks`), `labels`, `filters` (smart views: saved searches, run with `/api/filters/{id}/tasks`), `views` (built-in views and their counts), `search` (tasks matching a query in the search language), `counts` (per-list counts for the sidebar), `capture` (one line into the Inbox), `settings`, `tokens`, `me` and `backup`.
 
 ### Routes and domain
 
@@ -127,7 +127,7 @@ D1 (SQLite) through Drizzle ORM. The schema is `worker/src/db/schema.ts`; migrat
 | --- | --- |
 | `folders` | Nested folders. A top-level folder's `context` (work, personal, home) applies to everything under it. |
 | `lists` | Lists, in a folder or none. One list is flagged as the Inbox (`inbox`), so renaming it is safe. Archived lists drop out of views. |
-| `tasks` | Tasks and headings (`kind`), nested with `parent_id`. Dates: `due_date` or `due_at` (never both), `start_date`, `snoozed_until`. Recurrence: `recur_rule` and `recur_from`. Also `priority`, `completed_at`, `metadata` (JSON, such as Godspeed fields). |
+| `tasks` | Tasks and headings (`kind`), nested with `parent_id`. Dates: `due_date` or `due_at` (never both), `start_date`, `snoozed_until`. Recurrence: `recur_rule` and `recur_from`. Also `priority`, `completed_at`, `metadata` (JSON: the fields kept from the Godspeed import, which nothing reads). |
 | `labels`, `task_labels` | Labels with a colour, and which tasks carry them. Names are unique ignoring case. A status label (next, waitingOn, wip, ...) has a `status_position`, its place among them; a task has one at most. `lib/labels.ts` (`oneStatus`) enforces that on create and update: given several, the one the task didn't have already wins. The web app shows it as the task's Status field (`lib/status.ts`). |
 | `filters` | Smart views: a name, a search-language query, a sort and grouping (null for the defaults), `display` JSON (`showCompleted`), and the folder it sits in (or none), placed like a list. A folder with one in it can't be deleted. |
 | `settings` | Key/value settings, such as `timeZone` and `keymap`. |
@@ -156,11 +156,11 @@ Recurring tasks have an RRULE (daily or longer) and `recur_from` (`due` or `comp
 | --- | --- | --- |
 | Web app | An API token pasted at sign-in, kept in `localStorage` (`claudia.token`) | Usually `write` |
 | iOS Shortcut | Its own API token | `write` |
-| Scripts | An API token (`npm run token:create` mints the first admin one straight into D1) | `admin` for import and backup |
+| Scripts | An API token (`npm run token:create` mints the first admin one straight into D1) | `admin` for backups |
 | Claude Code | An API token, sent to `/mcp` as a bearer | Its token's scopes |
 | claude.ai and the phone | OAuth, approved on the consent page with the owner passphrase | `tasks:read` or `tasks:write`, never admin |
 
-API tokens look like `cl_…`. Only their SHA-256 hash is stored, and `last_used_at` is updated at most hourly. Scopes rank `admin` > `write` > `read`. `GET` needs `read`, other methods need `write`, and `/api/tokens`, `/api/import` and `/api/backup` need `admin`. OAuth client registration only accepts Claude's hosted callbacks and loopback addresses (`oauth/policy.ts`). OAuth grant state lives in the `OAUTH_KV` namespace. There is no Cloudflare Access in front: one user and moderately sensitive data.
+API tokens look like `cl_…`. Only their SHA-256 hash is stored, and `last_used_at` is updated at most hourly. Scopes rank `admin` > `write` > `read`. `GET` needs `read`, other methods need `write`, and `/api/tokens` and `/api/backup` need `admin`. OAuth client registration only accepts Claude's hosted callbacks and loopback addresses (`oauth/policy.ts`). OAuth grant state lives in the `OAUTH_KV` namespace. There is no Cloudflare Access in front: one user and moderately sensitive data.
 
 ### MCP
 
@@ -222,7 +222,6 @@ Completing, snoozing (which sets the start date) and moving to another list offe
 - **Quick add** in the app and **`POST /api/capture`** (the iOS Shortcut) share the parser in `shared/src/quickAdd.ts`: `#labels`, plus a date or time at the end of the text.
 - **Pasted subtasks** (`n v` in the app, `POST /api/tasks/{id}/subtasks`, MCP `add_subtasks`): one subtask per line, with list markers and checkboxes dropped and `#labels` read (`parseLines` in `shared/src/quickAdd.ts`), at most 200 at a time.
 - **Email** to `inbox@claudia.alphajuliet.com`: Email Routing hands it to the Worker's `email` handler (`domain/email.ts`). An allowed, authenticated sender's email becomes a task: Claude (Haiku, with structured output) reads it into a title, list, labels and dates, falling back to quick add on the subject, and the text becomes the notes. See [`email-capture.md`](email-capture.md).
-- **Godspeed import**: `godspeed:fetch` downloads the account to `worker/godspeed-export/`, and `godspeed:import` sends it through `POST /api/import`. Import IDs are derived from Godspeed's, so it is safe to repeat.
 
 ## Known gaps
 

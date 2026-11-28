@@ -10,7 +10,6 @@ import { handleMcp, type McpIdentity } from "./mcp/handler";
 import { consentRoutes, OAUTH_SCOPES } from "./oauth/consent";
 import { redirectAllowed } from "./oauth/policy";
 import { folderRoutes } from "./routes/folders";
-import { importRoutes } from "./routes/import";
 import { filterRoutes } from "./routes/filters";
 import { labelRoutes } from "./routes/labels";
 import { listRoutes } from "./routes/lists";
@@ -72,7 +71,6 @@ app.route("/", searchRoutes);
 app.route("/", labelRoutes);
 app.route("/", filterRoutes);
 app.route("/", settingRoutes);
-app.route("/", importRoutes);
 app.route("/", backupRoutes);
 app.route("/", consentRoutes);
 
