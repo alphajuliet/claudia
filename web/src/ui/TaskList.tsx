@@ -513,8 +513,13 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
     // Enter on a button or link keeps its own meaning: it opens only from the row itself (or nothing focused).
     const active = document.activeElement;
     if (e.key === "Enter" && !(active === document.body || active?.getAttribute("data-task-id") === current.id)) return false;
-    // Already open: Enter again goes on to the title.
+    // Already open: Enter again goes on to the title, and o closes the panel, as Escape does.
     if (e.key === "Enter" && selectedId === current.id && focusPanelTitle()) return;
+    if (e.key === "o" && selectedId === current.id) {
+      select(null);
+      focusTask(current.id);
+      return;
+    }
     select(current.id);
   });
   useCommand("complete", () => {
@@ -553,6 +558,27 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
   useCommand("dueWeekend", setDue((q) => q.weekend));
   useCommand("dueNextWeek", setDue((q) => q.nextWeek));
   useCommand("dueClear", setDue(null));
+  // s 1 to s 4: start today, tomorrow, this weekend or next week (a date-only field); s 0 clears it. With Undo.
+  const setStart = (pick: ((quick: ReturnType<typeof quickDates>) => string) | null) => () => {
+    if (current?.kind !== "task") return false;
+    const task = current;
+    const date = pick?.(quickDates(today)) ?? null;
+    if (date === task.startDate) return;
+    const before = { startDate: task.startDate };
+    const fail = (e: Error) => toast.show({ message: e.message, error: true });
+    update.mutateAsync({ id: task.id, patch: { startDate: date } }).then(() => {
+      const title = plainText(task.title);
+      toast.show({
+        message: date ? `Start “${title}” ${formatDue(date, todayIn(timeZone)).text}` : `Cleared the start date of “${title}”`,
+        undo: () => { update.mutateAsync({ id: task.id, patch: before }).catch(fail); },
+      });
+    }, fail);
+  };
+  useCommand("startToday", setStart((q) => q.today));
+  useCommand("startTomorrow", setStart((q) => q.tomorrow));
+  useCommand("startWeekend", setStart((q) => q.weekend));
+  useCommand("startNextWeek", setStart((q) => q.nextWeek));
+  useCommand("startClear", setStart(null));
   const onDelete = useDelete();
   useCommand("delete", () => {
     if (!current) return false;

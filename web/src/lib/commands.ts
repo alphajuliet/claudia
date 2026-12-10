@@ -1,5 +1,5 @@
 export type CommandId =
-  | "next" | "previous" | "newTask" | "newSubtask" | "newHeading" | "pasteSubtasks" | "duplicate" | "reopenSubtasks" | "moveUp" | "moveDown" | "indent" | "outdent" | "moveListUp" | "moveListDown" | "collapse" | "expand" | "open" | "close" | "complete" | "priorityHigh" | "priorityNormal" | "priorityLow" | "dueToday" | "dueTomorrow" | "dueWeekend" | "dueNextWeek" | "dueClear" | "toggleLabel1" | "toggleLabel2" | "toggleLabel3" | "toggleLabel4" | "toggleLabel5" | "toggleLabel6" | "rename" | "editNotes" | "editLabels" | "editDue" | "editStart" | "editSnooze" | "moveToList" | "delete" | "toggleCompleted" | "toggleGrouping" | "undo" | "capture" | "search" | "help"
+  | "next" | "previous" | "newTask" | "newSubtask" | "newHeading" | "pasteSubtasks" | "duplicate" | "reopenSubtasks" | "moveUp" | "moveDown" | "indent" | "outdent" | "moveListUp" | "moveListDown" | "collapse" | "expand" | "open" | "close" | "complete" | "priorityHigh" | "priorityNormal" | "priorityLow" | "dueToday" | "dueTomorrow" | "dueWeekend" | "dueNextWeek" | "dueClear" | "startToday" | "startTomorrow" | "startWeekend" | "startNextWeek" | "startClear" | "toggleLabel1" | "toggleLabel2" | "toggleLabel3" | "toggleLabel4" | "toggleLabel5" | "toggleLabel6" | "rename" | "editNotes" | "editLabels" | "editDue" | "editStart" | "editSnooze" | "moveToList" | "delete" | "toggleCompleted" | "toggleGrouping" | "undo" | "capture" | "search" | "help"
   | "contextAll" | "contextWork" | "contextPersonal" | "contextHome"
   | "nextList" | "previousList" | "goList" | "goTaskList" | "goDashboard" | "goLabels" | "goInbox" | "goToday" | "goNext" | "goWip" | "goWaiting" | "goSomeday";
 
@@ -43,6 +43,11 @@ export const COMMANDS: Command[] = [
   { id: "dueWeekend", label: "Due this weekend", keys: ["d 3"] },
   { id: "dueNextWeek", label: "Due next week", keys: ["d 4"] },
   { id: "dueClear", label: "Clear the due date", keys: ["d 0"] },
+  { id: "startToday", label: "Start today", keys: ["s 1"] },
+  { id: "startTomorrow", label: "Start tomorrow", keys: ["s 2"] },
+  { id: "startWeekend", label: "Start this weekend", keys: ["s 3"] },
+  { id: "startNextWeek", label: "Start next week", keys: ["s 4"] },
+  { id: "startClear", label: "Clear the start date", keys: ["s 0"] },
   { id: "rename", label: "Edit title", keys: ["e t"] },
   { id: "editNotes", label: "Edit notes in the task details", keys: ["e n"] },
   { id: "editLabels", label: "Add a label in the task details", keys: ["e l"] },
