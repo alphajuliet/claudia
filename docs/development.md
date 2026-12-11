@@ -19,3 +19,7 @@ Operations (backups, token minting, connecting MCP clients, iPhone capture, web 
 The OpenAPI spec is served at `/api/openapi.json`. Clients send `X-Claudia-Client` (`web`, `mcp`, `shortcut`, `cli`, `import`) so events record who made a change.
 
 Worker tests run inside workerd with `@cloudflare/vitest-plugin` against a local D1. Test storage is shared across tests, so reset tables in `beforeEach`.
+
+## Versions and releases
+
+The version is `1.0.<yyyymmddhhmm>`, the UTC time of the HEAD commit (`scripts/version.mjs`). The web build embeds it (`__APP_VERSION__`) and the sidebar shows it beside Sign out. After committing to `main`, run `npm run tag` to tag that commit `v<version>`; push it with `git push origin v<version>`. Bump the leading `1.0` by hand for minor or major changes under semantic versioning.

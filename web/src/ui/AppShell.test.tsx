@@ -64,6 +64,8 @@ describe("AppShell", () => {
     expect(sidebar().getByText("Life")).toBeTruthy();
     // The token's name isn't shown as if it were the user's, only in Sign out's tooltip.
     expect(sidebar().queryByText("laptop")).toBeNull();
+    // The release version sits by Sign out.
+    expect(sidebar().getByTitle("Claudia version").textContent).toMatch(/^v1\.0\.\d{12}$/);
     expect(sidebar().queryByText("write")).toBeNull();
     expect(sidebar().getByRole("button", { name: "Sign out" }).title).toBe("Signed in with the token “laptop” (write)");
   });

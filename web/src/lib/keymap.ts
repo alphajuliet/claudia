@@ -15,21 +15,29 @@ export function createMatcher(commands: Command[], chordMs = 1500) {
       if (second) prefixes.add(first!);
     }
   }
-  let pending: { key: string; at: number } | null = null;
+  let pending: { key: string; until: number } | null = null;
   return {
+    /** The key that started a chord still waiting for its second key, if any. */
+    pendingKey(): string | null {
+      return pending?.key ?? null;
+    },
+    /** Gives a waiting chord `ms` more from `now`, e.g. while a hint for it is on screen. */
+    hold(now: number, ms: number) {
+      if (pending) pending.until = now + ms;
+    },
     /** Forgets a half-typed chord (a key went elsewhere in between). */
     reset() {
       pending = null;
     },
     match(key: string, now: number): CommandId | "pending" | null {
-      if (pending && now - pending.at <= chordMs) {
+      if (pending && now <= pending.until) {
         const chord = `${pending.key} ${key}`;
         pending = null;
         return bindings.get(chord) ?? null;
       }
       pending = null;
       if (prefixes.has(key)) {
-        pending = { key, at: now };
+        pending = { key, until: now + chordMs };
         return "pending";
       }
       return bindings.get(key) ?? null;

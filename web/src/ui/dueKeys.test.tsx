@@ -69,3 +69,34 @@ describe("the Due field's numbered choices", () => {
     await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toEqual([{ dueDate: quick.weekend, dueAt: null }]));
   });
 });
+
+describe("the hint after d or s", () => {
+  it("shows the options after a pause, and Escape cancels the chord", async () => {
+    const weed = task({ title: "Weed the beds", listId: garden.id });
+    const fetchMock = stubApi([weed]);
+    renderAt(`/list/${garden.id}`);
+    await main().findByText("Weed the beds");
+
+    await userEvent.keyboard("jd");
+    expect(screen.queryByRole("group", { name: "Due date keys" })).toBeNull();
+    const hint = await screen.findByRole("group", { name: "Due date keys" }, { timeout: 2000 });
+    expect(hint.textContent).toContain("Due tomorrow");
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Due date keys" })).toBeNull());
+    await userEvent.keyboard("2");
+    expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toEqual([]);
+  });
+
+  it("still completes the chord while it shows", async () => {
+    const weed = task({ title: "Weed the beds", listId: garden.id });
+    const fetchMock = stubApi([weed]);
+    renderAt(`/list/${garden.id}`);
+    await main().findByText("Weed the beds");
+    await userEvent.keyboard("js");
+    await screen.findByRole("group", { name: "Start date keys" }, { timeout: 2000 });
+    await userEvent.keyboard("1");
+    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${weed.id}`)).toHaveLength(1));
+    expect(screen.queryByRole("group", { name: "Start date keys" })).toBeNull();
+  });
+});

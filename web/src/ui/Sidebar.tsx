@@ -480,6 +480,7 @@ export function Sidebar({ onNavigate, drawerOpen = false, onCloseDrawer }: { onN
         >
           Sign out
         </button>
+        <span className="app-version muted" title="Claudia version">v{__APP_VERSION__}</span>
       </footer>
     </nav>
   );

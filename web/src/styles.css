@@ -1095,6 +1095,29 @@ button.when-toggle:hover > span { text-decoration: underline; text-decoration-co
 }
 .toast-action:hover { background: var(--accent-soft); filter: none; }
 
+/* Chord hint: the options after d or s, bottom centre above the toast. */
+
+.chord-hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 3.5rem);
+  z-index: 30;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+.chord-hint dl { display: grid; gap: 0.15rem; margin: 0; }
+.chord-hint dl div { display: flex; gap: 0.7rem; align-items: baseline; }
+.chord-hint dt { min-width: 1.2rem; }
+.chord-hint dd { margin: 0; }
+
 /* Narrow screens: the sidebar becomes a drawer behind a Menu button. */
 
 @media (max-width: 899.98px) {
@@ -1384,6 +1407,7 @@ button.swatch[aria-pressed="true"] { border-color: var(--accent); }
 
 /* Shake to undo, in the sidebar footer on touch screens: a full-width row above who's signed in. */
 .footer-switch { display: flex; flex-basis: 100%; align-items: center; gap: 0.5rem; min-height: var(--touch); color: var(--muted); font-size: 0.9rem; }
+.app-version { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .footer-switch input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
 
 /* Search: the field with its help button, a query problem under it, the cheat sheet, and the Sort and Group menus. */

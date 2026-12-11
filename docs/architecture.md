@@ -205,7 +205,7 @@ The Labels screen (`ui/LabelsScreen.tsx`) adds, renames, recolours and deletes l
 
 ### Keyboard
 
-Every action is a command (`lib/commands.ts`: ID, label, default keys, which follow Godspeed). `ui/keyboard.tsx` has one window `keydown` listener and a registry. Components register handlers with `useCommand`, and the handler registered most recently runs first; it can return `false` to pass the key on. `lib/keymap.ts` matches keys and two-key chords (`g t`, `e d`), reads ⌥ letters from `KeyboardEvent.code`, and leaves keys typed into text fields alone. The `?` overlay lists every command. The `keymap` setting exists in the API, but there's no editor in the app yet.
+Every action is a command (`lib/commands.ts`: ID, label, default keys, which follow Godspeed). `ui/keyboard.tsx` has one window `keydown` listener and a registry. Components register handlers with `useCommand`, and the handler registered most recently runs first; it can return `false` to pass the key on. `lib/keymap.ts` matches keys and two-key chords (`g t`, `e d`), reads ⌥ letters from `KeyboardEvent.code`, and leaves keys typed into text fields alone. After `d` or `s` has waited half a second, `ui/keyboard.tsx` shows the options (the chord is held for eight seconds meanwhile); Escape cancels the chord without closing the panel. The `?` overlay lists every command. The `keymap` setting exists in the API, but there's no editor in the app yet.
 
 ### Undo
 
