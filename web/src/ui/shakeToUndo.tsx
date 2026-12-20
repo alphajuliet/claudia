@@ -53,8 +53,8 @@ export function useShakeSetting(): [boolean, (on: boolean) => Promise<boolean>] 
 
 /**
  * Undo: `z`, or shaking the phone with the setting on. A shake asks first, naming the change, as iOS does; `z` just
- * undoes. Either says so when there's nothing to undo. iOS may forget motion access between launches, so with the
- * setting on the first tap of a session asks again (without a prompt when it's still allowed).
+ * undoes. Either says so when there's nothing to undo. iOS may forget motion access between launches; rather than
+ * prompting on every launch, Settings shows when it has (see `ShakeToUndoSetting`).
  */
 export function UndoCommands() {
   const toast = useToast();
@@ -73,12 +73,55 @@ export function UndoCommands() {
       if (window.confirm(`Undo this?\n\n${last.message}`)) toast.undo();
     };
     window.addEventListener("devicemotion", onMotion);
-    const reask = () => void allowMotion();
-    if (askable()) window.addEventListener("click", reask, { once: true, capture: true });
-    return () => {
-      window.removeEventListener("devicemotion", onMotion);
-      window.removeEventListener("click", reask, { capture: true });
-    };
+    return () => window.removeEventListener("devicemotion", onMotion);
   }, [on]);
   return null;
+}
+
+/** With the setting on, true once motion access looks lost: no motion event arrived shortly after opening or asking. */
+function useMotionLost(on: boolean, attempt: number): boolean {
+  const [lost, setLost] = useState(false);
+  useEffect(() => {
+    setLost(false);
+    if (!on || !askable()) return;
+    const heard = () => { clearTimeout(timer); setLost(false); };
+    const timer = setTimeout(() => setLost(true), 1500);
+    window.addEventListener("devicemotion", heard, { once: true });
+    return () => { clearTimeout(timer); window.removeEventListener("devicemotion", heard); };
+  }, [on, attempt]);
+  return lost;
+}
+
+/** The "Shake to undo" row in Settings, only on touch screens that report motion; says when iOS has withdrawn access. */
+export function ShakeToUndoSetting() {
+  const toast = useToast();
+  const [on, setOn] = useShakeSetting();
+  const [attempt, setAttempt] = useState(0);
+  const lost = useMotionLost(on, attempt);
+  const [shakeable] = useState(canShake);
+  if (!shakeable) return null;
+  return (
+    <div className="settings-row">
+      <span className="settings-name">Shake to undo</span>
+      <label className="footer-switch">
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label="Shake to undo"
+          checked={on}
+          onChange={(e) => {
+            void setOn(e.target.checked).then((ok) => {
+              if (!ok) toast.show({ message: "Motion access wasn't allowed, so shaking can't undo. Reopen Claudia and try again.", error: true });
+            });
+          }}
+        />
+      </label>
+      {lost && (
+        <span className="muted">
+          Motion access is needed.{" "}
+          <button type="button" onClick={() => void allowMotion().then(() => setAttempt((n) => n + 1))}>Allow motion</button>
+        </span>
+      )}
+    </div>
+  );
 }

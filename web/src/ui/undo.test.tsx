@@ -101,15 +101,15 @@ describe("the Shake to undo switch", () => {
 
   it("is only on touch screens that report motion", async () => {
     stubApi([]);
-    renderAt("/next");
-    await main().findByText("Nothing here.");
+    renderAt("/settings");
+    await screen.findByRole("heading", { name: "Appearance" });
     expect(screen.queryByRole("switch", { name: "Shake to undo" })).toBeNull();
   });
 
   it("asks for motion access, then turns on and stays on", async () => {
     const ask = touchWithMotion("granted");
     stubApi([]);
-    renderAt("/next");
+    renderAt("/settings");
     const toggle = await screen.findByRole("switch", { name: "Shake to undo" });
     expect((toggle as HTMLInputElement).checked).toBe(false);
     await userEvent.click(toggle);
@@ -125,11 +125,22 @@ describe("the Shake to undo switch", () => {
   it("stays off and says why when motion access is refused", async () => {
     touchWithMotion("denied");
     stubApi([]);
-    renderAt("/next");
+    renderAt("/settings");
     const toggle = await screen.findByRole("switch", { name: "Shake to undo" });
     await userEvent.click(toggle);
     expect(await screen.findByText(/Motion access wasn't allowed/)).toBeTruthy();
     expect((toggle as HTMLInputElement).checked).toBe(false);
     expect(localStorage.getItem("claudia.shakeToUndo")).toBeNull();
+  });
+
+  it("offers to allow motion again when iOS has withdrawn access, instead of asking at launch", async () => {
+    const ask = touchWithMotion("granted");
+    localStorage.setItem("claudia.shakeToUndo", "on");
+    stubApi([]);
+    renderAt("/settings");
+    const button = await screen.findByRole("button", { name: "Allow motion" }, { timeout: 3000 });
+    expect(ask).not.toHaveBeenCalled();
+    await userEvent.click(button);
+    expect(ask).toHaveBeenCalledOnce();
   });
 });

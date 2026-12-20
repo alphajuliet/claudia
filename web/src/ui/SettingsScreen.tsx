@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useSetSetting, useSettings } from "../data/queries";
 import { LabelsScreen } from "./LabelsScreen";
 import { COLOUR_CHOICES, COLOUR_SETTING, DEFAULT_COLOUR, THEME_CHOICES, applyColour, isColour, savedColour, useTheme, type Colour } from "./theme";
+import { ShakeToUndoSetting } from "./shakeToUndo";
 import { useToast } from "./Toast";
 
 /** The colour preset: the saved setting once it loads (what every device shows), else the one last shown here. */
@@ -53,6 +54,7 @@ export function SettingsScreen() {
             ))}
           </div>
         </div>
+        <ShakeToUndoSetting />
       </section>
       <LabelsScreen />
     </div>

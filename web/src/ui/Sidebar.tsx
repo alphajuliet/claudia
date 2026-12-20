@@ -13,7 +13,6 @@ import { Logo } from "./Logo";
 import { InlineRename, useRenameReported } from "./InlineRename";
 import { useCommand } from "./keyboard";
 import { wrapIndex } from "../lib/keymap";
-import { canShake, useShakeSetting } from "./shakeToUndo";
 import { useToast } from "./Toast";
 import { useListDrag } from "./useListDrag";
 import { RowMenu, type MenuItem } from "./RowMenu";
@@ -267,8 +266,6 @@ export function Sidebar({ onNavigate, drawerOpen = false, onCloseDrawer }: { onN
   };
 
   const { state, signOut } = useSession();
-  const [shake, setShake] = useShakeSetting();
-  const [shakeable] = useState(canShake);
   const { context, setContext } = useContextFilter();
   const folders = useFolders().data ?? [];
   const lists = useLists().data ?? [];
@@ -446,22 +443,6 @@ export function Sidebar({ onNavigate, drawerOpen = false, onCloseDrawer }: { onN
       </div>
 
       <footer className="sidebar-footer">
-        {shakeable && (
-          <label className="footer-switch">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={shake}
-              onChange={(e) => {
-                const next = e.target.checked;
-                void setShake(next).then((ok) => {
-                  if (!ok) toast.show({ message: "Motion access wasn't allowed, so shaking can't undo. Reopen Claudia and try again.", error: true });
-                });
-              }}
-            />
-            Shake to undo
-          </label>
-        )}
         {/* The token's name and scopes only in the tooltip: on screen they read like a user name. */}
         <button
           type="button"
