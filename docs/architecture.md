@@ -209,7 +209,7 @@ Every action is a command (`lib/commands.ts`: ID, label, default keys, which fol
 
 ### Undo
 
-Completing, snoozing (which sets the start date) and moving to another list offer Undo in a toast, and the last one stays undoable with `z` after the toast fades. On touch screens, shaking the device can undo too (`ui/shakeToUndo.tsx`), once motion access is turned on.
+Completing, snoozing (which sets the start date) and moving to another list offer Undo in a toast, and the last one stays undoable with `z` after the toast fades. On touch screens, shaking the device can undo too (`ui/shakeToUndo.tsx`), once the Shake to undo switch in Settings is on. The switch is kept per browser in `localStorage` (`claudia.shakeToUndo`), because motion access belongs to the device, and turning it on asks iOS for that access. The app doesn't ask again at launch: iOS may forget the access, so with the switch on and no motion event within 1.5 seconds, Settings shows an Allow motion button that asks again (a web app can only ask from a tap).
 
 ## Build, test and deploy
 
