@@ -546,7 +546,10 @@ input.nav-rename { height: var(--row-height); padding: 0 0.5rem; font-size: inhe
 .section-aside { margin-left: auto; font-weight: 500; }
 .section-empty { padding: 0.25rem 0.5rem; }
 .section-empty p { margin: 0; }
-.dashboard-summary { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-bottom: 1rem; }
+.dashboard-summary { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-bottom: 0.5rem; }
+.dashboard-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin-bottom: 1rem; font-size: 0.9rem; }
+@media (pointer: coarse) { .dashboard-quick a { min-height: var(--touch); display: inline-flex; align-items: center; } }
+.dashboard-quick-areas { display: inline-flex; gap: 1rem; padding-left: 1rem; border-left: 1px solid var(--border); }
 .wip-over { color: var(--danger); font-weight: 650; }
 .wip-contexts { display: inline-flex; gap: 0.75rem; }
 

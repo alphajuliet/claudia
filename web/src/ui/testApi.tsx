@@ -59,6 +59,10 @@ export const smartView = (fields: Partial<Filter> & Pick<Filter, "id" | "name" |
 
 export interface StubOptions {
   folders?: Folder[];
+  /** What GET /api/important says about the model: not_configured unless told. */
+  jev?: "ok" | "not_configured" | "unavailable";
+  /** The candidates for GET /api/important in a context, in place of the Today, Next and WIP views. */
+  important?: (context: string) => Task[];
   failComplete?: boolean;
   failCreate?: boolean;
   failUpdate?: boolean;
@@ -339,6 +343,16 @@ export function stubApi(tasks: Task[], opts: StubOptions = {}) {
     if (pathname === "/api/views") {
       const context = new URLSearchParams(search).get("context") ?? "all";
       return json(VIEWS.map((v) => ({ id: v.id, name: v.name, label: v.label, query: v.query, count: viewOf(v.id, context, "open").length })));
+    }
+    // Important tasks, as the server's fixed rule would rank them (no Jev key): priority, then due date. `opts.important` replaces it.
+    if (pathname === "/api/important") {
+      const q = new URLSearchParams(search);
+      const context = q.get("context") ?? "all";
+      const found = opts.important?.(context) ?? (["today", "next", "wip"] as const).flatMap((v) => viewOf(v, context, "open"));
+      const unique = [...new Map(found.map((t) => [t.id, t])).values()];
+      const rank = (t: Task) => ({ high: 2, normal: 1, low: 0 })[t.priority] + (t.dueDate !== null && t.dueDate <= today ? 3 : 0);
+      const tasks = unique.sort((a, b) => rank(b) - rank(a) || a.title.localeCompare(b.title)).slice(0, Number(q.get("limit") ?? 10));
+      return json({ tasks: tasks.map((task) => ({ task, importance: rank(task) / 5, source: "rule" })), jev: opts.jev ?? "not_configured" });
     }
     const shownView = pathname!.match(/^\/api\/views\/(\w+)\/tasks$/);
     if (shownView) {

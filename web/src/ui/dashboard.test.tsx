@@ -53,10 +53,6 @@ describe("the dashboard", () => {
     expect(aside.textContent).toBe("Work 1/3Personal 4/3Home 0/3");
     expect(section("WIP").getByText("4/3").classList.contains("wip-over")).toBe(true);
     expect(section("WIP").getByText("1/3").classList.contains("wip-over")).toBe(false);
-    await userEvent.click(screen.getByRole("button", { name: "Work" }));
-    await waitFor(() => expect(titles("WIP")).toEqual(["Draft"]));
-    expect(section("WIP").getByText("1/3")).toBeTruthy();
-    expect(section("WIP").queryByText(/^Personal/)).toBeNull();
   });
 
   it("links Waiting's extra tasks to the search for waiting and blocked tasks", async () => {
@@ -82,8 +78,6 @@ describe("the dashboard", () => {
     expect(chart.getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["next2", "/search?q=%23next"], ["wip1", "/search?q=%23wip"], ["No status1", "/search?q=-has%3Astatus"],
     ]);
-    await userEvent.click(screen.getByRole("button", { name: "Work" }));
-    await waitFor(() => expect(chart.getAllByRole("link").map((l) => l.textContent)).toEqual(["next0", "wip1", "No status0"]));
   });
 
   it("has no chart without status labels", async () => {
@@ -105,19 +99,87 @@ describe("the dashboard", () => {
     expect(section("Next 3 days").queryByRole("button", { name: "1 more" })).toBeNull();
   });
 
-  it("follows the context", async () => {
+  it("shows every context whichever one the sidebar is narrowed to", async () => {
+    localStorage.setItem("claudia.context", "work");
     await open([
       task({ title: "Weed", listId: garden.id, labels: ["wip"] }),
       task({ title: "Draft", listId: projects.id, labels: ["wip"] }),
     ]);
-    await userEvent.click(screen.getByRole("button", { name: "Work" }));
-    expect(titles("WIP")).toEqual(["Draft"]);
+    expect(titles("WIP").sort()).toEqual(["Draft", "Weed"]);
+    expect(titles("Work")).toEqual(["Draft"]);
+    expect(titles("Personal")).toEqual(["Weed"]);
+  });
+
+  describe("the focus areas", () => {
+    it("has a block each for Work, Personal and Home, with the tasks that matter most", async () => {
+      await open([
+        task({ title: "Draft plan", listId: projects.id, labels: ["next"] }),
+        task({ title: "Urgent report", listId: projects.id, priority: "high", dueDate: today }),
+        task({ title: "Weed", listId: garden.id, dueDate: today }),
+        task({ title: "Someday idea", listId: garden.id, labels: ["someday"] }),
+      ]);
+      expect(titles("Work")).toEqual(["Urgent report", "Draft plan"]);
+      expect(titles("Personal")).toEqual(["Weed"]);
+      expect(section("Home").getByText("Nothing needs attention")).toBeTruthy();
+    });
+
+    it("limits each block to five, and still lists everything due under Overdue and today", async () => {
+      await open([1, 2, 3, 4, 5, 6, 7].map((n) => task({ title: `Weed ${n}`, listId: garden.id, dueDate: today })));
+      expect(titles("Personal")).toHaveLength(5);
+      expect(titles("Overdue and today")).toHaveLength(5);
+      expect(section("Overdue and today").getByRole("link", { name: "2 more" })).toBeTruthy();
+    });
+
+    it("says when the tasks were ranked by the fixed rule, and not when Jev ranked them", async () => {
+      await open([task({ title: "Weed", listId: garden.id, dueDate: today })]);
+      expect(section("Personal").getByText("by rule").getAttribute("title")).toMatch(/no Jev key/);
+    });
+
+    it("says so when Jev couldn't be reached", async () => {
+      await open([task({ title: "Weed", listId: garden.id, dueDate: today })], { jev: "unavailable" });
+      expect(section("Personal").getByText("by rule").getAttribute("title")).toMatch(/couldn't be reached/);
+    });
+
+    it("shows no notice when Jev ranked them", async () => {
+      await open([task({ title: "Weed", listId: garden.id, dueDate: today })], { jev: "ok" });
+      expect(section("Personal").queryByText("by rule")).toBeNull();
+    });
+
+    it("keeps the other sections when one block fails", async () => {
+      const fetchMock = stubApi([task({ title: "Weed", listId: garden.id, labels: ["wip"] })], { lists: [inbox, garden, projects] });
+      const real = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation((path: string, init?: RequestInit) =>
+        String(path).startsWith("/api/important?context=work") ? Promise.resolve(json({ error: { code: "boom", message: "Boom" } }, 500)) : real(path, init));
+      renderAt("/dashboard");
+      expect(await section("Work").findByRole("alert")).toBeTruthy();
+      expect(await section("Personal").findByText("Weed")).toBeTruthy();
+      expect(await section("WIP").findByText("Weed")).toBeTruthy();
+    });
+  });
+
+  describe("quick access", () => {
+    it("links to the key views", async () => {
+      await open([]);
+      const nav = within(main().getByRole("navigation", { name: "Quick access" }));
+      expect(nav.getByRole("link", { name: "Today" }).getAttribute("href")).toBe("/today");
+      expect(nav.getByRole("link", { name: "Next" }).getAttribute("href")).toBe("/next");
+      expect(nav.getByRole("link", { name: "Waiting" }).getAttribute("href")).toBe("/waiting");
+    });
+
+    it("opens Today in a focus area", async () => {
+      await open([task({ title: "Draft", listId: projects.id, dueDate: today }), task({ title: "Weed", listId: garden.id, dueDate: today })]);
+      await userEvent.click(within(main().getByRole("navigation", { name: "Quick access" })).getByRole("link", { name: "Work" }));
+      await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today"));
+      expect(main().queryByText("Weed")).toBeNull();
+      expect(main().getByText("Draft")).toBeTruthy();
+    });
   });
 
   it("leaves when a task is ticked off", async () => {
     await open([task({ title: "Weed", listId: garden.id, dueDate: today })]);
-    await userEvent.click(main().getByRole("checkbox", { name: "Complete Weed" }));
+    await userEvent.click(section("Overdue and today").getByRole("checkbox", { name: "Complete Weed" }));
     await waitFor(() => expect(section("Overdue and today").getByText("Nothing overdue")).toBeTruthy());
+    await waitFor(() => expect(section("Personal").getByText("Nothing needs attention")).toBeTruthy());
   });
 
   it("keeps the other sections when one fails", async () => {
@@ -147,7 +209,7 @@ describe("the dashboard", () => {
     const water = task({ title: "Water pots", listId: garden.id, dueDate: today, recurRule: "FREQ=DAILY", recurFrom: "due" });
     stubApi([water], { lists: [inbox, garden, projects], holdRefetch });
     renderAt("/dashboard");
-    await userEvent.click(await main().findByRole("checkbox", { name: "Complete Water pots" }));
+    await userEvent.click(await section("Overdue and today").findByRole("checkbox", { name: "Complete Water pots" }));
     await waitFor(() => expect(titles("Next 3 days")).toEqual(["Water pots"]));
     release();
   });

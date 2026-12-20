@@ -1,14 +1,13 @@
 import { useState, type ReactNode } from "react";
-import type { Task } from "@claudia/shared";
+import { CONTEXTS, type Task } from "@claudia/shared";
 import { Link } from "wouter";
-import { useCounts, useFolders, useLabels, useLists, useSearchTasks, useTasks, useTimeZone, useViews, useViewTasks } from "../data/queries";
+import { useCounts, useFolders, useImportant, useLabels, useLists, useSearchTasks, useTasks, useTimeZone, useViews, useViewTasks } from "../data/queries";
 import { ageOf, dashboard, listsInContext, NEXT_DAYS, SECTION_LIMIT, statusCounts, WAITING_QUERY, wipByContext, WIP_LIMIT, type StatusCount } from "../lib/dashboard";
 import { addDays, todayIn } from "../lib/dates";
 import { findInbox } from "../lib/views";
 import { isSnoozed } from "../lib/tasks";
 import { CONTEXT_CHOICES, useContextFilter } from "./contextFilter";
 import { QuickAdd } from "./QuickAdd";
-import { useTaskFilter } from "./screens";
 import { TaskList, type Section } from "./TaskList";
 
 /** Sections load and fail on their own, so the list itself is always ready. */
@@ -64,7 +63,22 @@ function StatusChart({ rows }: { rows: StatusCount[] }) {
   );
 }
 
-/** The daily start: what's in progress, due, coming up and waiting, as working rows. */
+/** Tasks shown for each focus area (context) before the sections below. */
+const FOCUS_LIMIT = 5;
+
+const contextName = (id: string) => CONTEXT_CHOICES.find((c) => c.id === id)?.name ?? id;
+
+/** Says when a focus area's tasks weren't all ranked by the decision model. */
+const RANKED_BY: Record<"not_configured" | "unavailable", string> = {
+  not_configured: "Ranked by priority and due date: no Jev key is set",
+  unavailable: "Jev couldn't be reached, so some tasks are ranked by priority and due date",
+};
+
+/**
+ * The daily start. Each focus area (Work, Personal, Home) shows the tasks that matter most now, ranked by the Jev
+ * decision model (or, without it, by priority and due date), whichever context the sidebar is narrowed to. Below
+ * them, across every context: what's in progress, overdue or due today, waiting, and coming up.
+ */
 export function Dashboard() {
   const timeZone = useTimeZone();
   const today = todayIn(timeZone);
@@ -72,14 +86,14 @@ export function Dashboard() {
   const foldersQuery = useFolders();
   const lists = listsQuery.data ?? [];
   const inbox = findInbox(lists);
-  const { context } = useContextFilter();
-  const inboxCount = useViews(context).data?.find((v) => v.id === "inbox")?.count;
+  const { setContext } = useContextFilter();
+  const inboxCount = useViews("all").data?.find((v) => v.id === "inbox")?.count;
   const countsData = useCounts().data;
   const labelsData = useLabels().data;
-  const wipQuery = useViewTasks("wip", context, { keepPrevious: true });
-  const waitingQuery = useSearchTasks(new URLSearchParams({ q: WAITING_QUERY, context, status: "open" }), { keepPrevious: true });
+  const wipQuery = useViewTasks("wip", "all", { keepPrevious: true });
+  const waitingQuery = useSearchTasks(new URLSearchParams({ q: WAITING_QUERY, context: "all", status: "open" }), { keepPrevious: true });
   const dueQuery = useTasks(new URLSearchParams({ status: "open", limit: "500", dueBefore: addDays(today, NEXT_DAYS) }).toString(), { keepPrevious: true });
-  const shown = useTaskFilter();
+  const focus = CONTEXTS.map((context) => ({ context, query: useImportant(context, FOCUS_LIMIT) }));
   const [nextOpen, setNextOpen] = useState(false);
   const stateOf = (query: { data?: Task[]; isPending: boolean; error: Error | null; refetch: () => unknown }): SectionState => ({
     ready: Boolean(query.data && listsQuery.data && foldersQuery.data),
@@ -98,9 +112,9 @@ export function Dashboard() {
   const shownCount = (state: SectionState, n: number) => (state.ready ? n : "–");
 
   const { wip, dueNow, nextDays, waiting, counts } = dashboard({
-    // WIP and Waiting come narrowed by the server (Waiting is a search, for blocked tasks too); the due list is a plain query, narrowed here.
+    // WIP and Waiting come from the server (Waiting is a search, for blocked tasks too); the due list is a plain query.
     wip: (wipQuery.data ?? []).filter((t) => !isSnoozed(t)),
-    due: (dueQuery.data ?? []).filter(shown),
+    due: dueQuery.data ?? [],
     waiting: (waitingQuery.data ?? []).filter((t) => !isSnoozed(t)),
     today,
     timeZone,
@@ -108,19 +122,30 @@ export function Dashboard() {
   const extra = (tasks: Task[]) => Math.max(0, tasks.length - SECTION_LIMIT);
   const moreLink = (tasks: Task[], href: string) => extra(tasks) > 0 && <Link href={href}>{extra(tasks)} more</Link>;
 
-  // The limit is per context: with All chosen, each context's WIP against it.
-  const wipAside = !wipState.ready ? null : context !== "all" ? against(wip.length) : (
+  // The limit is per context: each context's WIP against it.
+  const wipAside = !wipState.ready ? null : (
     <span className="wip-contexts">
       {wipByContext(wip, lists, foldersQuery.data ?? []).map(({ context: c, count }) => (
-        <span key={c}>{CONTEXT_CHOICES.find((choice) => choice.id === c)?.name} {against(count)}</span>
+        <span key={c}>{contextName(c)} {against(count)}</span>
       ))}
     </span>
   );
   const statusRows = countsData && labelsData && listsQuery.data && foldersQuery.data && labelsData.some((l) => l.status)
-    ? statusCounts(countsData, labelsData, listsInContext(lists, foldersQuery.data, context))
+    ? statusCounts(countsData, labelsData, listsInContext(lists, foldersQuery.data, "all"))
     : null;
 
+  const focusSections: Section[] = focus.map(({ context, query }) => ({
+    key: `focus-${context}`,
+    title: contextName(context),
+    rows: rowsOf((query.data?.tasks ?? []).map((i) => i.task)),
+    aside: query.data && query.data.jev !== "ok" && <span className="muted" title={RANKED_BY[query.data.jev]}>by rule</span>,
+    placeholder: placeholder(
+      stateOf({ data: query.data?.tasks.map((i) => i.task), isPending: query.isPending, error: query.error, refetch: query.refetch }),
+      "Nothing needs attention",
+    ),
+  }));
   const sections: Section[] = [
+    ...focusSections,
     {
       key: "wip",
       title: "WIP",
@@ -169,8 +194,19 @@ export function Dashboard() {
         <Link href="/today">{shownCount(dueState, counts.today)} Today</Link>
         {inbox && inboxCount !== undefined && <Link href="/inbox">{inboxCount} Inbox</Link>}
       </nav>
+      <nav className="dashboard-quick" aria-label="Quick access">
+        <Link href="/today">Today</Link>
+        <Link href="/next">Next</Link>
+        <Link href="/waiting">Waiting</Link>
+        <Link href="/search">Search</Link>
+        <span className="dashboard-quick-areas">
+          {CONTEXTS.map((c) => (
+            <Link key={c} href="/today" onClick={() => setContext(c)}>{contextName(c)}</Link>
+          ))}
+        </span>
+      </nav>
       <QuickAdd target={inbox && { listId: inbox.id, listName: inbox.name }} announce />
-      <TaskList query={READY} sections={sections} empty="" split={2} rowNote={rowNote} />
+      <TaskList query={READY} sections={sections} empty="" split={3} rowNote={rowNote} />
       {statusRows && <StatusChart rows={statusRows} />}
     </>
   );

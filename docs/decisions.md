@@ -11,5 +11,6 @@ The decisions behind Claudia's design. `docs/architecture.md` describes how the 
 - **Keyboard:** every UI action is a registered command. The keymap lives in user settings and is editable in the app. Defaults follow Godspeed.
 - **Front-end:** one responsive web app with phone, iPad and desktop layouts, installable to the home screen. Offline is limited to a capture queue and a cached Today view.
 - **Auth:** hashed, scoped API tokens for everything, including the web app (it keeps one in the browser). OAuth (`workers-oauth-provider`) for the remote MCP, with an owner passphrase on the consent page. No Cloudflare Access: one user and moderately sensitive data.
+- **Importance:** which tasks matter now is decided by the Jev decision model (a `noul` yes/no answer per task, from the Worker secret `JEVMODEL_API_KEY`), with a fixed rule (priority, due date, status) when it isn't available. Task details are sent to Jev for this and only for this; scores are kept for the day.
 - **Out of scope for day one:** timed or push notifications, full offline sync, sharing.
 - Never serve from `*.workers.dev`; corporate filters may block it.

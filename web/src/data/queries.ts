@@ -1,4 +1,4 @@
-import { CountsSchema, FilterSchema, SubtasksCreatedSchema, TaskCopySchema, SearchResultSchema, type SearchResult, FolderSchema, LabelSchema, ListSchema, TaskCompletionSchema, TaskSchema, ViewSummarySchema, type ContextFilter, type CONTEXTS, type Filter, type Folder, type Label, type LabelColour, type List, type Task, type ViewId } from "@claudia/shared";
+import { CountsSchema, FilterSchema, ImportanceSchema, SubtasksCreatedSchema, TaskCopySchema, SearchResultSchema, type SearchResult, FolderSchema, LabelSchema, ListSchema, TaskCompletionSchema, TaskSchema, ViewSummarySchema, type ContextFilter, type CONTEXTS, type Filter, type Folder, type Label, type LabelColour, type List, type Task, type ViewId } from "@claudia/shared";
 import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { keepPreviousData, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { DEFAULT_TIME_ZONE } from "../lib/dates";
@@ -111,6 +111,14 @@ export const useViewTasks = (id: ViewId | null, context: ContextFilter, opts: Ta
 
 /** The built-in views with how many tasks each shows in a context. Under ["counts"], so it's refetched with them. */
 export const useViews = (context: ContextFilter) => useGet(["counts", "views", context], `/api/views?context=${context}`, ViewSummarySchema.array());
+
+/**
+ * The tasks that matter most now in a context, best first (`GET /api/important`: scored by the Jev decision model, or
+ * by a fixed rule). Under ["counts"] so it's refetched with them whenever a task changes; the server keeps scores, so
+ * only changed tasks are asked about again.
+ */
+export const useImportant = (context: ContextFilter, limit: number) =>
+  useGet(["counts", "important", context, limit], `/api/important?context=${context}&limit=${limit}`, ImportanceSchema, { keepPrevious: true });
 
 /** The server couldn't read a search query: the message says what and where (column). */
 export class SearchQueryError extends Error {}
