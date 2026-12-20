@@ -17,7 +17,7 @@ export async function makeToken(scopes: string[] = ["admin"], extra: Partial<typ
 
 /** Wipe everything except `events` (append-only) between tests. */
 export async function reset() {
-  for (const t of [schema.taskLabels, schema.tasks, schema.labels, schema.lists, schema.folders, schema.filters, schema.settings, schema.tokens]) {
+  for (const t of [schema.taskImportance, schema.taskLabels, schema.tasks, schema.labels, schema.lists, schema.folders, schema.filters, schema.settings, schema.tokens]) {
     await db.delete(t);
   }
 }

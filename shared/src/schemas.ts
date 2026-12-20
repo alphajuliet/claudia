@@ -448,3 +448,23 @@ export const CaptureSchema = z
     notes: z.string().max(100_000).nullable().optional().openapi({ description: "Notes, such as a URL from the share sheet" }),
   })
   .openapi("Capture");
+
+export const ImportanceQuerySchema = z.object({
+  context: ContextFilterSchema,
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+});
+export const ImportantTaskSchema = z
+  .object({
+    task: TaskSchema,
+    importance: z.number().min(0).max(1).openapi({ description: "0 to 1: the model's probability that the task matters now, or the fixed rule's score" }),
+    source: z.enum(["jev", "rule"]).openapi({ description: "jev: scored by the decision model. rule: the fixed rule (priority, due date, status)" }),
+  })
+  .openapi("ImportantTask");
+export const ImportanceSchema = z
+  .object({
+    tasks: z.array(ImportantTaskSchema),
+    jev: z.enum(["ok", "not_configured", "unavailable"]).openapi({
+      description: "ok: the model scored what it was asked to. not_configured: no JEVMODEL_API_KEY secret. unavailable: a call failed, so some or all tasks have the fixed rule's score",
+    }),
+  })
+  .openapi("Importance");
