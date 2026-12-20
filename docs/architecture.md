@@ -190,7 +190,7 @@ React 19 with Vite, `wouter` for routing, TanStack Query for server state, and h
 
 ### Screens and layout
 
-Routes (`ui/AppShell.tsx`): `/` (home), `/list/:id`, `/filter/:id`, `/search`, `/dashboard`, `/settings` (`/labels` redirects there), and `/:view` for the built-in views. The Dashboard (`ui/Dashboard.tsx`, with the sorting in `lib/dashboard.ts`) ignores the sidebar's context. It starts with a focus area for each of Work, Personal and Home (the five tasks that matter most in it, from `GET /api/important`), then builds its other sections, across every context, from the WIP view, a search for waiting and blocked tasks (`WAITING_QUERY`, `#waitingOn OR #blocked`) and one due-date query; its WIP limit is per context (`wipByContext`, using the same context rule as the server's `listsInContext`), and its status chart (desktop only, all contexts) adds up `GET /api/counts` by status label, so it needs no query of its own. The selected task is in the address as `?task=<id>` on whatever screen is showing, so reload and Back keep it (`ui/selection.ts`).
+Routes (`ui/AppShell.tsx`): `/` (home), `/list/:id`, `/filter/:id`, `/search`, `/dashboard`, `/settings` (`/labels` redirects there), and `/:view` for the built-in views. The Dashboard (`ui/Dashboard.tsx`) ignores the sidebar's context. It shows the date, quick add, a "Do next" list of the five tasks that matter most across every context (`GET /api/important?context=all`) and a line of counts (due, in progress, waiting, Inbox) from `GET /api/views`, each linking to its view and left out when zero. The selected task is in the address as `?task=<id>` on whatever screen is showing, so reload and Back keep it (`ui/selection.ts`).
 
 One responsive layout covers three devices:
 
