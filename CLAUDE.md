@@ -14,7 +14,7 @@ Outcomes:
 
 ## Where things are written down
 
-- **Design note (Obsidian):** **Claudia: own task store on Cloudflare**, at `~/Obsidian/2026/202610251245 own-task-store.md` (`obsidian://open?vault=Obsidian&file=2026%2F202610251245%20own-task-store`). Read it before starting any feature. It links to the broader context in `2026/202610142030 task-management-reboot.md` (principles, labels, review cadence, why Godspeed fell short). If the code and the note disagree, ask which one is right, then update the other. Record new design decisions in the note as dated `#Decision` lines, not only in commit messages.
+- **Design and decisions:** in `docs/`, not in Obsidian. Read `docs/decisions.md` and `docs/architecture.md` before starting any feature. Record each new design decision as a dated line in the log at the end of `docs/decisions.md` (and update the standing list above it if a rule changed), and keep `docs/architecture.md` describing the code as it is. If the code and the docs disagree, ask which one is right, then update the other. Background on the task-management principles (labels, review cadence, why Godspeed fell short) is in the Obsidian note `2026/202610142030 task-management-reboot.md`; it is context only.
 - `docs/architecture.md`: how the code is put together (request flow, data model, auth, MCP, the web app's layers). Keep it current when the structure changes.
 - `docs/decisions.md`: the decisions that constrain the code (platform, data, auth, front-end, scope). Read it before changing any of those.
 - `docs/development.md`: all commands, database migrations, the OpenAPI spec and how tests run.

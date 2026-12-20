@@ -1,6 +1,6 @@
 # Architecture
 
-An overview of how Claudia is put together: what runs where, how a request travels, and where each kind of rule lives. The reasoning behind the choices, and the dated decisions, are in the Obsidian note **Claudia: own task store on Cloudflare**; feature designs are in [`docs/plans/`](plans/). This page describes the code as of November 2026.
+An overview of how Claudia is put together: what runs where, how a request travels, and where each kind of rule lives. The reasoning behind the choices is in [`decisions.md`](decisions.md), with a dated log of each decision; feature designs are in [`docs/plans/`](plans/). This page describes the code as of November 2026.
 
 ## At a glance
 

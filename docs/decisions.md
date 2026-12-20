@@ -1,6 +1,6 @@
 # Decisions that constrain the code
 
-The decisions behind Claudia's design. `docs/architecture.md` describes how the code is put together; this file records what it must stay consistent with. New decisions are also recorded as dated `#Decision` lines in the Obsidian note (see `CLAUDE.md`).
+The decisions behind Claudia's design. `docs/architecture.md` describes how the code is put together; this file records what it must stay consistent with. New decisions go in the dated log at the end (see `CLAUDE.md`).
 
 - **Platform:** one Cloudflare Worker serves the REST API (`/api`), the remote MCP server (`/mcp`) and the web app (static assets). Storage is D1. Cron Triggers handle nightly backups to R2; recurrence advances when a task is completed, not on a schedule.
 - **Language:** TypeScript end to end.
@@ -14,3 +14,12 @@ The decisions behind Claudia's design. `docs/architecture.md` describes how the 
 - **Importance:** which tasks matter now is decided by the Jev decision model (a `noul` yes/no answer per task, from the Worker secret `JEVMODEL_API_KEY`), with a fixed rule (priority, due date, status) when it isn't available. Task details are sent to Jev for this and only for this; scores are kept for the day.
 - **Out of scope for day one:** timed or push notifications, full offline sync, sharing.
 - Never serve from `*.workers.dev`; corporate filters may block it.
+
+## Log
+
+Dated decisions, newest last. One line each: what was decided and why.
+
+- **2026-12-20, Shake to undo is a setting, not a footer switch.** It lives in Settings › Appearance on touch screens that report motion. The app no longer asks iOS for motion access at launch (a web app can only ask from a tap, and a prompt on every launch is worse than none); if access has gone, Settings shows an Allow motion button.
+- **2026-12-20, the Dashboard ignores the sidebar's context.** It shows a focus area each for Work, Personal and Home, then WIP, Overdue and today, Waiting and Next 3 days across every context. A task can appear in a focus area and again in Overdue and today, because that section must stay complete and match the view it links to.
+- **2026-12-20, the Jev decision model ranks what matters now.** Each candidate task's details go to Jev as one `noul` question, with the score kept for the day; a fixed rule stands in when there is no key or a call fails, and the Dashboard says so. Sending task details to an outside model was chosen by Andrew for this purpose only.
+- **2026-12-20, design and decisions are kept in `docs/`.** Not in the Obsidian note.
