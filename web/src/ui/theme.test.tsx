@@ -1,8 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyTheme, savedTheme } from "./theme";
-import { renderAt, stubApi } from "./testApi";
+import { renderAt, sentBodies, stubApi } from "./testApi";
 
 afterEach(() => applyTheme("system"));
 
@@ -38,10 +38,10 @@ describe("theme", () => {
     expect(localStorage.getItem("claudia.theme")).toBeNull();
   });
 
-  it("switches from the sidebar and shows the saved choice", async () => {
+  it("switches in Settings and shows the saved choice", async () => {
     localStorage.setItem("claudia.theme", "light");
     stubApi([]);
-    renderAt("/inbox");
+    renderAt("/settings");
     const group = within(await screen.findByRole("group", { name: "Theme" }));
     expect(group.getByRole("button", { name: "Light" }).getAttribute("aria-pressed")).toBe("true");
     await userEvent.click(group.getByRole("button", { name: "Dark" }));
@@ -50,5 +50,36 @@ describe("theme", () => {
     await userEvent.click(group.getByRole("button", { name: "System" }));
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(localStorage.getItem("claudia.theme")).toBeNull();
+  });
+
+  it("is gone from the sidebar", async () => {
+    stubApi([]);
+    renderAt("/inbox");
+    await screen.findByRole("link", { name: "Settings" });
+    expect(screen.queryByRole("group", { name: "Theme" })).toBeNull();
+  });
+});
+
+describe("colour presets", () => {
+  afterEach(() => { localStorage.removeItem("claudia.colour"); delete document.documentElement.dataset.colour; });
+
+  it("show the saved setting, and choosing one saves it for every device", async () => {
+    const fetchMock = stubApi([], { settings: { colourTheme: "green" } });
+    renderAt("/settings");
+    const group = within(await screen.findByRole("group", { name: "Colour" }));
+    await waitFor(() => expect(group.getByRole("button", { name: "Green" }).getAttribute("aria-pressed")).toBe("true"));
+    expect(document.documentElement.dataset.colour).toBe("green");
+    await userEvent.click(group.getByRole("button", { name: "Purple" }));
+    await waitFor(() => expect(sentBodies(fetchMock, "PUT", "/api/settings/colourTheme")).toEqual([{ value: "purple" }]));
+    expect(document.documentElement.dataset.colour).toBe("purple");
+    expect(localStorage.getItem("claudia.colour")).toBe("purple");
+  });
+
+  it("default to blue when nothing is saved", async () => {
+    stubApi([]);
+    renderAt("/settings");
+    const group = within(await screen.findByRole("group", { name: "Colour" }));
+    await waitFor(() => expect(group.getByRole("button", { name: "Blue" }).getAttribute("aria-pressed")).toBe("true"));
+    expect(document.documentElement.dataset.colour).toBe("blue");
   });
 });

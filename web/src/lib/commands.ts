@@ -1,7 +1,7 @@
 export type CommandId =
   | "next" | "previous" | "newTask" | "newSubtask" | "newHeading" | "pasteSubtasks" | "duplicate" | "reopenSubtasks" | "moveUp" | "moveDown" | "indent" | "outdent" | "moveListUp" | "moveListDown" | "collapse" | "expand" | "open" | "close" | "complete" | "priorityHigh" | "priorityNormal" | "priorityLow" | "dueToday" | "dueTomorrow" | "dueWeekend" | "dueNextWeek" | "dueClear" | "startToday" | "startTomorrow" | "startWeekend" | "startNextWeek" | "startClear" | "toggleLabel1" | "toggleLabel2" | "toggleLabel3" | "toggleLabel4" | "toggleLabel5" | "toggleLabel6" | "rename" | "editNotes" | "editLabels" | "editDue" | "editStart" | "editSnooze" | "moveToList" | "delete" | "toggleCompleted" | "toggleGrouping" | "undo" | "capture" | "search" | "help"
   | "contextAll" | "contextWork" | "contextPersonal" | "contextHome"
-  | "nextList" | "previousList" | "goList" | "goTaskList" | "goDashboard" | "goLabels" | "goInbox" | "goToday" | "goNext" | "goWip" | "goWaiting" | "goSomeday";
+  | "nextList" | "previousList" | "goList" | "goTaskList" | "goDashboard" | "goSettings" | "goInbox" | "goToday" | "goNext" | "goWip" | "goWaiting" | "goSomeday";
 
 export interface Command { id: CommandId; label: string; keys: string[] }
 
@@ -76,6 +76,6 @@ export const COMMANDS: Command[] = [
   { id: "goWip", label: "Go to WIP", keys: ["g w"] },
   { id: "goWaiting", label: "Go to Waiting", keys: ["g o"] },
   { id: "goSomeday", label: "Go to Someday", keys: ["g s"] },
-  { id: "goLabels", label: "Go to Labels", keys: ["g #"] },
+  { id: "goSettings", label: "Go to Settings (and Labels)", keys: ["g ,", "g #"] },
   { id: "help", label: "Keyboard shortcuts", keys: ["?"] },
 ];

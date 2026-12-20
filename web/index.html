@@ -26,6 +26,8 @@
           var colour = theme === "dark" ? "#1b1c1f" : "#ffffff";
           document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.setAttribute("content", colour); });
         }
+        var preset = localStorage.getItem("claudia.colour");
+        if (preset === "purple" || preset === "blue" || preset === "green" || preset === "yellow") document.documentElement.dataset.colour = preset;
       } catch (e) {}
     </script>
   </head>

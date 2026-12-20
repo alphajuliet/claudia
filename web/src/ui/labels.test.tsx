@@ -39,7 +39,7 @@ describe("Labels screen", () => {
       ],
       { labels: ["next", "Tim", "admin"] },
     );
-    renderAt("/labels");
+    renderAt("/settings");
     await screen.findByRole("heading", { name: "Labels" });
     await waitFor(() => expect(rows().getAllByRole("listitem")).toHaveLength(3));
     expect(rows().getAllByRole("listitem").map((li) => li.querySelector(".chip")!.textContent)).toEqual(["admin", "next", "Tim"]);
@@ -48,17 +48,27 @@ describe("Labels screen", () => {
     expect(within(rowOf("admin")).getByText("No open tasks")).toBeTruthy();
   });
 
-  it("is in the sidebar and on g #", async () => {
+  it("is in Settings, which is in the sidebar and on g , and g #", async () => {
     stubApi([]);
     const { href } = renderAt("/dashboard");
-    await screen.findByRole("link", { name: "Labels" });
+    await screen.findByRole("link", { name: "Settings" });
     await userEvent.keyboard("g#");
-    expect(href()).toBe("/labels");
+    expect(href()).toBe("/settings");
+    await userEvent.keyboard("gd");
+    await userEvent.keyboard("g,");
+    expect(href()).toBe("/settings");
+  });
+
+  it("moved from /labels to Settings", async () => {
+    stubApi([]);
+    const { href } = renderAt("/labels");
+    await screen.findByRole("heading", { name: "Settings" });
+    expect(href()).toBe("/settings");
   });
 
   it("adds a label, and reports a name that's taken", async () => {
     const fetchMock = stubApi([], { labels: ["next"] });
-    renderAt("/labels");
+    renderAt("/settings");
     const field = await screen.findByRole("textbox", { name: "New label" });
     await userEvent.type(field, "#errand{Enter}");
     await waitFor(() => expect(rowOf("errand")).toBeTruthy());
@@ -72,7 +82,7 @@ describe("Labels screen", () => {
 
   it("sets a colour from the palette and back to Default", async () => {
     const fetchMock = stubApi([], { labels: ["errand"] });
-    renderAt("/labels");
+    renderAt("/settings");
     const colour = await screen.findByRole("button", { name: "Colour for errand: Default" });
     await userEvent.click(colour);
     const swatches = within(screen.getByRole("group", { name: "Colours for errand" }));
@@ -91,7 +101,7 @@ describe("Labels screen", () => {
 
   it("closes the palette with Escape, without a change", async () => {
     const fetchMock = stubApi([], { labels: ["errand"] });
-    renderAt("/labels");
+    renderAt("/settings");
     await userEvent.click(await screen.findByRole("button", { name: "Colour for errand: Default" }));
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("group", { name: "Colours for errand" })).toBeNull();
@@ -100,7 +110,7 @@ describe("Labels screen", () => {
 
   it("renames a label, and the tasks carry the new name", async () => {
     const fetchMock = stubApi([task({ title: "Water", listId: garden.id, labels: ["wa"] })], { labels: ["wa"] });
-    renderAt("/labels");
+    renderAt("/settings");
     await userEvent.click(await screen.findByRole("button", { name: "wa, rename" }));
     const field = screen.getByRole("textbox", { name: "Name of wa" });
     await userEvent.clear(field);
@@ -113,7 +123,7 @@ describe("Labels screen", () => {
   it("deletes a label after asking, saying how many tasks lose it", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const fetchMock = stubApi([task({ title: "Water", listId: garden.id, labels: ["pri"] })], { labels: ["next", "pri"] });
-    renderAt("/labels");
+    renderAt("/settings");
     await waitFor(() => expect(within(rowOf("pri")).getByText("1 open task")).toBeTruthy());
     await userEvent.click(screen.getByRole("button", { name: "Delete pri" }));
     expect(confirm.mock.calls[0]![0]).toMatch(/Delete the label “pri”\? It comes off the 1 open task that has it/);
@@ -124,7 +134,7 @@ describe("Labels screen", () => {
   it("keeps a label when the deletion isn't confirmed", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     const fetchMock = stubApi([], { labels: ["pri"] });
-    renderAt("/labels");
+    renderAt("/settings");
     await userEvent.click(await screen.findByRole("button", { name: "Delete pri" }));
     expect(rowOf("pri")).toBeTruthy();
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
@@ -133,7 +143,7 @@ describe("Labels screen", () => {
   it("moves between rows with j and k, renames with e t and deletes with Delete", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     stubApi([], { labels: ["admin", "next", "pri"] });
-    renderAt("/labels");
+    renderAt("/settings");
     await screen.findByRole("button", { name: "admin, rename" });
     await userEvent.keyboard("j");
     expect(document.activeElement).toBe(rowOf("admin"));
@@ -154,7 +164,7 @@ describe("Labels screen", () => {
 
   it("reports a failed change and puts the colour back", async () => {
     stubApi([], { labels: ["errand"], failLabel: true });
-    renderAt("/labels");
+    renderAt("/settings");
     await userEvent.click(await screen.findByRole("button", { name: "Colour for errand: Default" }));
     await userEvent.click(screen.getByRole("button", { name: "Teal" }));
     expect(await screen.findByText("Boom")).toBeTruthy();

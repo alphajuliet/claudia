@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Switch, useLocation } from "wouter";
 import { useDiscardUntouched } from "../data/queries";
 import type { CommandId } from "../lib/commands";
 import { ContextFilterProvider } from "./contextFilter";
 import { Dashboard } from "./Dashboard";
 import { KeyboardProvider, useCommand } from "./keyboard";
-import { LabelsScreen } from "./LabelsScreen";
 import { ListPicker } from "./ListPicker";
 import { Logo, MenuIcon } from "./Logo";
 import { Home, ListScreen, NotFound, ViewScreen } from "./screens";
 import { SearchScreen, SmartViewScreen } from "./SearchScreen";
 import { UndoCommands } from "./shakeToUndo";
 import { takeMade, useSelectedTask } from "./selection";
+import { ColourSync, SettingsScreen } from "./SettingsScreen";
 import { Shortcuts } from "./Shortcuts";
 import { Sidebar } from "./Sidebar";
 import { TaskDetail } from "./TaskDetail";
@@ -20,7 +20,7 @@ import { ToastProvider } from "./Toast";
 import { TopBar } from "./TopBar";
 
 const GO: [CommandId, string][] = [
-  ["goDashboard", "/dashboard"], ["goInbox", "/inbox"], ["goToday", "/today"], ["goNext", "/next"], ["goWip", "/wip"], ["goWaiting", "/waiting"], ["goSomeday", "/someday"], ["goLabels", "/labels"],
+  ["goDashboard", "/dashboard"], ["goInbox", "/inbox"], ["goToday", "/today"], ["goNext", "/next"], ["goWip", "/wip"], ["goWaiting", "/waiting"], ["goSomeday", "/someday"], ["goSettings", "/settings"],
 ];
 
 /** A `g` chord: go to a view. */
@@ -131,7 +131,8 @@ function Shell() {
               <Route path="/filter/:id">{(p) => <SmartViewScreen id={p.id} />}</Route>
               <Route path="/search"><SearchScreen /></Route>
               <Route path="/dashboard"><Dashboard /></Route>
-              <Route path="/labels"><LabelsScreen /></Route>
+              <Route path="/settings"><SettingsScreen /></Route>
+              <Route path="/labels"><Redirect to="/settings" replace /></Route>
               <Route path="/:view">{(p) => <ViewScreen id={p.view} />}</Route>
               <Route><NotFound /></Route>
             </Switch>
@@ -141,6 +142,7 @@ function Shell() {
           {pickerOpen && <ListPicker onClose={() => setPickerOpen(false)} onPick={(c) => { setPickerOpen(false); navigate(c.href); }} />}
           {GO.map(([id, to]) => <GoCommand key={id} id={id} to={to} />)}
           <UndoCommands />
+          <ColourSync />
         </div>
       </ToastProvider>
     </ContextFilterProvider>

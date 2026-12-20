@@ -3,20 +3,26 @@
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
-  --bg-sidebar: #f6f6f7;
+  /* Colour preset (`data-colour` on <html>, set from the colourTheme setting): one hue, with pastel backgrounds and
+     a stronger colour for the accent, headings and outlines. Blue, the default, is the original accent. */
+  --h: 218;
+  --accent-l: 51%;
+  --bg-sidebar: hsl(var(--h) 38% 96%);
   --bg-raised: #ffffff;
   --fg: #1d1f23;
   --muted: #6b6f76;
-  --accent: #2f6bd8;
+  --accent: hsl(var(--h) 68% var(--accent-l));
   --accent-fg: #ffffff;
-  --accent-soft: rgba(47, 107, 216, 0.1);
+  --accent-soft: hsl(var(--h) 70% 50% / 0.12);
+  --heading: hsl(var(--h) 62% 32%);
+  --outline: hsl(var(--h) 40% 80%);
   --danger: #c9302c;
   --priority-high: #d9480f;
   --success: #237a4b;
   --success-fg: #ffffff;
   --border: #e3e4e7;
   --row-hover: rgba(15, 20, 30, 0.045);
-  --focus: rgba(47, 107, 216, 0.55);
+  --focus: hsl(var(--h) 68% 51% / 0.55);
   --shadow: 0 8px 28px rgba(15, 20, 30, 0.14);
   --radius: 6px;
   --sidebar-width: 260px;
@@ -49,49 +55,58 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #1b1c1f;
-    --bg-sidebar: #161719;
+    --bg-sidebar: hsl(var(--h) 22% 9%);
     --bg-raised: #232428;
     --fg: #e4e5e8;
     --muted: #979aa1;
-    --accent: #6fa0ff;
+    --accent: hsl(var(--h) 100% 72%);
     --accent-fg: #0f1420;
-    --accent-soft: rgba(111, 160, 255, 0.14);
+    --accent-soft: hsl(var(--h) 100% 72% / 0.14);
+  --heading: hsl(var(--h) 85% 80%);
+  --outline: hsl(var(--h) 30% 32%);
     --danger: #ff6b66;
     --priority-high: #ff8a4c;
     --success: #3fb67a;
     --success-fg: #0f1420;
     --border: #2d2f34;
     --row-hover: rgba(255, 255, 255, 0.05);
-    --focus: rgba(111, 160, 255, 0.6);
+    --focus: hsl(var(--h) 100% 72% / 0.6);
     --shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
   }
 }
 :root[data-theme="dark"] {
   /* The same values as the block above: keep the two in step. */
   --bg: #1b1c1f;
-  --bg-sidebar: #161719;
+  --bg-sidebar: hsl(var(--h) 22% 9%);
   --bg-raised: #232428;
   --fg: #e4e5e8;
   --muted: #979aa1;
-  --accent: #6fa0ff;
+  --accent: hsl(var(--h) 100% 72%);
   --accent-fg: #0f1420;
-  --accent-soft: rgba(111, 160, 255, 0.14);
+  --accent-soft: hsl(var(--h) 100% 72% / 0.14);
+  --heading: hsl(var(--h) 85% 80%);
+  --outline: hsl(var(--h) 30% 32%);
   --danger: #ff6b66;
   --priority-high: #ff8a4c;
   --success: #3fb67a;
   --success-fg: #0f1420;
   --border: #2d2f34;
   --row-hover: rgba(255, 255, 255, 0.05);
-  --focus: rgba(111, 160, 255, 0.6);
+  --focus: hsl(var(--h) 100% 72% / 0.6);
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
 }
+:root[data-colour="purple"] { --h: 265; }
+:root[data-colour="blue"] { --h: 218; }
+:root[data-colour="green"] { --h: 145; --accent-l: 33%; }
+:root[data-colour="yellow"] { --h: 42; --accent-l: 38%; }
+
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: 1.45rem; font-weight: 650; letter-spacing: -0.01em; }
+h1 { font-size: 1.45rem; font-weight: 650; letter-spacing: -0.01em; color: var(--heading); }
 ul { list-style: none; margin: 0; padding: 0; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -110,7 +125,7 @@ input {
   width: 100%;
   padding: 0.5rem 0.65rem;
   background: var(--bg-raised);
-  border: 1px solid var(--border);
+  border: 1px solid var(--outline);
   border-radius: var(--radius);
 }
 
@@ -217,7 +232,7 @@ input:focus-visible { outline-offset: 0; border-color: var(--accent); }
   margin: 0.75rem 0.75rem 0.5rem;
   padding: 2px;
   background: var(--row-hover);
-  border: 1px solid var(--border);
+  border: 1px solid var(--outline);
   border-radius: 7px;
 }
 .segmented button {
@@ -417,7 +432,7 @@ button.row-menu-button:hover, button.row-menu-button[data-open] { color: var(--f
 }
 .sidebar-footer { flex-wrap: wrap; }
 .segmented.priority-field { grid-template-columns: repeat(3, 1fr); margin: 0; max-width: 15rem; }
-.segmented.theme-switch { flex-basis: 100%; grid-template-columns: repeat(3, 1fr); margin: 0 0 0.25rem; }
+.segmented.theme-switch { grid-template-columns: repeat(3, 1fr); }
 
 .content {
   overflow-y: auto;
@@ -1080,7 +1095,7 @@ button.when-toggle:hover > span { text-decoration: underline; text-decoration-co
   gap: 0.9rem;
   max-width: min(32rem, calc(100vw - 2rem));
   padding: 0.55rem 0.6rem 0.55rem 1rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--outline);
   border-radius: 8px;
   background: var(--bg-raised);
   box-shadow: var(--shadow);
@@ -1106,7 +1121,7 @@ button.when-toggle:hover > span { text-decoration: underline; text-decoration-co
   display: grid;
   gap: 0.35rem;
   padding: 0.6rem 0.9rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--outline);
   border-radius: 8px;
   background: var(--bg-raised);
   box-shadow: var(--shadow);
@@ -1377,7 +1392,7 @@ kbd {
 .label-dot[data-color] { border-color: transparent; background: color-mix(in srgb, var(--chip-fg) 55%, var(--chip-bg)); }
 
 /* The Labels screen */
-.labels-screen { max-width: 44rem; }
+
 .label-new { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
 .label-new input { flex: 1; max-width: 20rem; }
 .label-rows { display: grid; }
@@ -1433,3 +1448,13 @@ button.swatch[aria-pressed="true"] { border-color: var(--accent); }
 /* The Due field's quick-choice numbers (1 to 4 pick them, as d 1 to d 4 do): keyboards only. */
 .when-key { min-width: 1.2em; padding: 0 0.25rem; margin-right: 0.35rem; font-size: 0.75em; color: var(--muted); }
 @media (pointer: coarse) { .when-key { display: none; } }
+
+/* Settings: sections on one page. */
+.settings-screen { display: grid; gap: 2rem; max-width: 44rem; }
+.settings-section > h2 { margin-bottom: 0.75rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--outline); font-size: 1.1rem; font-weight: 650; color: var(--heading); }
+.settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+.settings-row > .settings-name { min-width: 5rem; color: var(--muted); }
+.settings-row .segmented { margin: 0; min-width: 16rem; }
+.settings-row .segmented.colour-switch { grid-template-columns: repeat(4, 1fr); }
+.colour-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
+.colour-swatch { width: 0.7rem; height: 0.7rem; border-radius: 50%; }

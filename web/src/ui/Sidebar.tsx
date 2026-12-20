@@ -14,7 +14,6 @@ import { InlineRename, useRenameReported } from "./InlineRename";
 import { useCommand } from "./keyboard";
 import { wrapIndex } from "../lib/keymap";
 import { canShake, useShakeSetting } from "./shakeToUndo";
-import { THEME_CHOICES, useTheme } from "./theme";
 import { useToast } from "./Toast";
 import { useListDrag } from "./useListDrag";
 import { RowMenu, type MenuItem } from "./RowMenu";
@@ -268,7 +267,6 @@ export function Sidebar({ onNavigate, drawerOpen = false, onCloseDrawer }: { onN
   };
 
   const { state, signOut } = useSession();
-  const [theme, setTheme] = useTheme();
   const [shake, setShake] = useShakeSetting();
   const [shakeable] = useState(canShake);
   const { context, setContext } = useContextFilter();
@@ -400,7 +398,7 @@ export function Sidebar({ onNavigate, drawerOpen = false, onCloseDrawer }: { onN
         <ul className="nav-list">
           <li><NavLink href="/dashboard" onNavigate={onNavigate}>Dashboard</NavLink></li>
           <li><NavLink href="/search" onNavigate={onNavigate}>Search</NavLink></li>
-          <li><NavLink href="/labels" onNavigate={onNavigate}>Labels</NavLink></li>
+          <li><NavLink href="/settings" onNavigate={onNavigate}>Settings</NavLink></li>
           {VIEWS.filter((v) => v.id !== "inbox" || inboxId).map((v) => (
             <li key={v.id}>
               <NavLink href={`/${v.id}`} count={viewCounts.get(v.id)} onNavigate={onNavigate}
@@ -448,13 +446,6 @@ export function Sidebar({ onNavigate, drawerOpen = false, onCloseDrawer }: { onN
       </div>
 
       <footer className="sidebar-footer">
-        <div className="segmented theme-switch" role="group" aria-label="Theme">
-          {THEME_CHOICES.map((t) => (
-            <button key={t.id} type="button" aria-pressed={theme === t.id} onClick={() => setTheme(t.id)}>
-              {t.name}
-            </button>
-          ))}
-        </div>
         {shakeable && (
           <label className="footer-switch">
             <input

@@ -73,6 +73,8 @@ export interface StubOptions {
   /** Labels served by GET /api/labels: names, or names with a colour and whether it's a status label (in the order given). */
   labels?: (string | { name: string; color?: LabelColour | null; status?: boolean })[];
   failLabel?: boolean;
+  /** Settings served by GET /api/settings; PUT /api/settings/{key} changes them. */
+  settings?: Record<string, unknown>;
 }
 
 /**
@@ -89,7 +91,7 @@ export function stubApi(tasks: Task[], opts: StubOptions = {}) {
     "/api/folders": opts.folders ?? [work, personal],
     "/api/lists": opts.lists ?? [inbox, errands, projects, garden],
     "/api/filters": opts.filters ?? [],
-    "/api/settings": {},
+    "/api/settings": { ...opts.settings },
     "/api/labels": (opts.labels ?? []).map((l, i) => {
       const { status = false, ...rest } = typeof l === "string" ? { name: l, color: null } : l;
       return { id: `01JD${String(i).padStart(22, "0")}`, color: null, ...rest, status, statusPosition: status ? `a${i}` : null, createdAt: at };
@@ -131,6 +133,12 @@ export function stubApi(tasks: Task[], opts: StubOptions = {}) {
   const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
     // Smart views: POST saves one last outside any folder, PATCH changes it (a top-level sort: or group: in the
     // query moves out, roughly as the server does), and move places it as a list.
+    const setting = path.match(/^\/api\/settings\/([^/]+)$/)?.[1];
+    if (setting && init?.method === "PUT") {
+      const { value } = JSON.parse(String(init.body)) as { value: unknown };
+      (bodies["/api/settings"] as Record<string, unknown>)[setting] = value;
+      return json({ key: setting, value, updatedAt: at });
+    }
     if (path === "/api/filters" && init?.method === "POST") {
       const items = bodies[path] as Filter[];
       const body = JSON.parse(String(init.body)) as Partial<Filter> & { name: string; query: string };

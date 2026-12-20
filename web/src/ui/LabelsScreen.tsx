@@ -16,7 +16,7 @@ export function openTasks(n: number) {
 }
 
 /**
- * Every label: the status labels first, in their order (a task has one at most; Search groups by them in this order),
+ * The Labels section of Settings: every label, the status labels first, in their order (a task has one at most; Search groups by them in this order),
  * then the rest alphabetically. Add one, rename it (click its chip, or e t), make it a status label or not, move a
  * status label up or down, pick its colour from the palette and delete it (Delete or Backspace), which takes it off
  * every task. Each row shows how many open tasks carry it. j and k move between rows.
@@ -95,10 +95,8 @@ export function LabelsScreen() {
   });
 
   return (
-    <div className="labels-screen">
-      <header className="screen-header">
-        <h1>Labels</h1>
-      </header>
+    <section className="labels-screen settings-section" aria-labelledby="settings-labels">
+      <h2 id="settings-labels">Labels</h2>
       <form className="label-new" onSubmit={add}>
         <input
           type="text"
@@ -236,7 +234,7 @@ export function LabelsScreen() {
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 

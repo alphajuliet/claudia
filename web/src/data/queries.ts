@@ -39,9 +39,33 @@ export const useLabels = () => useGet(["labels"], "/api/labels", LabelSchema.arr
 /** Open-task counts per list, for the sidebar. Not under ["tasks"]: those entries are all task lists. */
 export const useCounts = () => useGet(["counts"], "/api/counts", CountsSchema);
 
+/** All settings as a key/value object. */
+export const useSettings = () => useGet(["settings"], "/api/settings", SettingsSchema);
+
+/** Saves one setting, shown at once and put back if the save fails. */
+export function useSetSetting() {
+  const { api } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ key, value }: { key: string; value: unknown }) => {
+      await api(`/api/settings/${key}`, send("PUT", { value }));
+    },
+    onMutate: async ({ key, value }) => {
+      await queryClient.cancelQueries({ queryKey: ["settings"] });
+      const before = queryClient.getQueryData<Record<string, unknown>>(["settings"]);
+      queryClient.setQueryData<Record<string, unknown>>(["settings"], (s) => ({ ...s, [key]: value }));
+      return { before };
+    },
+    onError: (_e, _vars, context) => {
+      if (context?.before) queryClient.setQueryData(["settings"], context.before);
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["settings"] }),
+  });
+}
+
 /** The user's time zone setting, or the default until it loads. */
 export function useTimeZone(): string {
-  const { data } = useGet(["settings"], "/api/settings", SettingsSchema);
+  const { data } = useSettings();
   const timeZone = data?.timeZone;
   return typeof timeZone === "string" && timeZone ? timeZone : DEFAULT_TIME_ZONE;
 }

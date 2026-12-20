@@ -51,3 +51,34 @@ export function useTheme(): [Theme, (theme: Theme) => void] {
     setTheme(next);
   }];
 }
+
+/** The colour presets: pastel backgrounds with a stronger colour for headings, outlines and accents (`--h` in styles.css). */
+export type Colour = "purple" | "blue" | "green" | "yellow";
+
+export const COLOUR_CHOICES: { id: Colour; name: string; swatch: string }[] = [
+  { id: "purple", name: "Purple", swatch: "hsl(265 60% 52%)" },
+  { id: "blue", name: "Blue", swatch: "hsl(218 68% 51%)" },
+  { id: "green", name: "Green", swatch: "hsl(145 55% 36%)" },
+  { id: "yellow", name: "Yellow", swatch: "hsl(42 88% 44%)" },
+];
+
+export const DEFAULT_COLOUR: Colour = "blue";
+/** The setting that holds the choice, so every device shows the same one. */
+export const COLOUR_SETTING = "colourTheme";
+const COLOUR_KEY = "claudia.colour";
+
+export const isColour = (v: unknown): v is Colour => COLOUR_CHOICES.some((c) => c.id === v);
+
+/** The colour last shown in this browser (index.html applies it before the first paint); the default when none. */
+export function savedColour(): Colour {
+  try {
+    const value = localStorage.getItem(COLOUR_KEY);
+    return isColour(value) ? value : DEFAULT_COLOUR;
+  } catch { return DEFAULT_COLOUR; }
+}
+
+/** Shows the colour (as `data-colour` on <html>) and remembers it in this browser for the next first paint. */
+export function applyColour(colour: Colour) {
+  document.documentElement.dataset.colour = colour;
+  try { localStorage.setItem(COLOUR_KEY, colour); } catch { /* shown, but only until the page reloads */ }
+}
