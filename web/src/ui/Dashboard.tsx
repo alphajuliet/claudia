@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import type { Task, ViewId } from "@claudia/shared";
+import { DASHBOARD_SETTING, dashboardSettings, type DashboardMode, type Task, type ViewId } from "@claudia/shared";
 import { Link } from "wouter";
-import { useImportant, useLists, useTimeZone, useViews } from "../data/queries";
+import { useImportant, useLists, useSettings, useTimeZone, useViews } from "../data/queries";
 import { todayIn } from "../lib/dates";
 import { findInbox } from "../lib/views";
 import { QuickAdd } from "./QuickAdd";
@@ -28,9 +28,21 @@ function longDate(date: string) {
   return `${part("weekday")} ${part("day")} ${part("month")}`;
 }
 
+/** Which tasks the list is choosing from. */
+function modeName(mode: DashboardMode, awayUntil: string | null) {
+  if (mode === "work") return "Work hours";
+  if (mode === "off") return "Outside work hours";
+  if (!awayUntil) return "Time off";
+  const until = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${awayUntil}T00:00:00Z`));
+  return `Time off until ${until}`;
+}
+
+/** The work tasks due that the mode leaves out of the list. */
+const WORK_DUE_HREF = `/search?q=${encodeURIComponent("context:work due:<=today")}`;
+
 /**
- * The daily start: the date, quick add, the few tasks that matter most now across every context (whatever context the
- * sidebar is narrowed to), and a line of counts linking to the views behind them.
+ * The daily start: the date and whether it's work time, quick add, the few tasks to do now across every context
+ * (whatever the sidebar is narrowed to), each with why, and a line of counts linking to the views behind them.
  */
 export function Dashboard() {
   const timeZone = useTimeZone();
@@ -40,7 +52,9 @@ export function Dashboard() {
   const views = useViews("all").data;
   const important = useImportant("all", DO_NEXT_LIMIT);
 
-  const tasks: Task[] = (important.data?.tasks ?? []).map((i) => i.task);
+  const awayUntil = dashboardSettings(useSettings().data?.[DASHBOARD_SETTING]).awayUntil;
+  const picked = important.data?.tasks ?? [];
+  const tasks: Task[] = picked.map((i) => i.task);
   const failed = important.error && !important.data;
   let placeholder: ReactNode;
   if (failed) {
@@ -60,17 +74,25 @@ export function Dashboard() {
     rows: tasks.map((task) => ({ task, depth: 0 })),
     placeholder,
   }];
-  const rowNote = (task: Task) => lists.find((l) => l.id === task.listId)?.name;
+  const rowNote = (task: Task) =>
+    [...(picked.find((i) => i.task.id === task.id)?.reasons ?? []), lists.find((l) => l.id === task.listId)?.name].filter(Boolean).join(" · ");
+  const hiddenWork = important.data?.hiddenWorkDue ?? 0;
 
   const counts = COUNTS.map((c) => ({ ...c, count: views?.find((v) => v.id === c.id)?.count ?? 0 })).filter((c) => c.count > 0);
 
   return (
     <>
-      <header className="screen-header"><h1>{longDate(today)}</h1></header>
+      <header className="screen-header">
+        <h1>{longDate(today)}</h1>
+        {important.data && <span className="muted">{modeName(important.data.mode, awayUntil)}</span>}
+      </header>
       <QuickAdd target={inbox && { listId: inbox.id, listName: inbox.name }} announce />
-      <TaskList query={READY} sections={sections} empty="" rowNote={rowNote} />
-      {counts.length > 0 && (
+      <div className="dashboard-list">
+        <TaskList query={READY} sections={sections} empty="" rowNote={rowNote} />
+      </div>
+      {(counts.length > 0 || hiddenWork > 0) && (
         <nav className="dashboard-counts" aria-label="Counts">
+          {hiddenWork > 0 && <Link href={WORK_DUE_HREF}>{hiddenWork} work {hiddenWork === 1 ? "task" : "tasks"} due</Link>}
           {counts.map((c) => <Link key={c.id} href={c.href}>{c.text(c.count)}</Link>)}
         </nav>
       )}

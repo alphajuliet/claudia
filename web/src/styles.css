@@ -542,6 +542,8 @@ input.nav-rename { height: var(--row-height); padding: 0 0.5rem; font-size: inhe
 .task-sections.split .task-meta { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; min-width: 0; }
 .task-sections.split .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .task-note { max-width: 11rem; overflow: hidden; color: var(--muted); font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
+/* A Dashboard row says why it's there as well as its list, so it has more room. */
+.dashboard-list .task-note { max-width: 20rem; }
 .section-title:has(> .section-aside) { display: flex; align-items: baseline; gap: 0.5rem; }
 .section-aside { margin-left: auto; font-weight: 500; }
 .section-empty { padding: 0.25rem 0.5rem; }
@@ -1438,6 +1440,9 @@ button.swatch[aria-pressed="true"] { border-color: var(--accent); }
 .settings-section > h2 { margin-bottom: 0.75rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--outline); font-size: 1.1rem; font-weight: 650; color: var(--heading); }
 .settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
 .settings-row > .settings-name { min-width: 5rem; color: var(--muted); }
+.settings-row input[type="time"], .settings-row input[type="date"] { width: auto; }
+.settings-choices { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.settings-choices > button[aria-pressed="true"] { border-color: currentColor; font-weight: 650; }
 .settings-row .segmented { margin: 0; min-width: 16rem; }
 .settings-row .segmented.colour-switch { grid-template-columns: repeat(4, 1fr); }
 .colour-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }

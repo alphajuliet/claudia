@@ -26,7 +26,7 @@ export const settingRoutes = newRouter()
       path: "/api/settings",
       tags: tag,
       summary: "All settings as a key/value object",
-      description: "Known keys: `keymap` (user key bindings) and `timeZone`.",
+      description: "Known keys: `keymap` (user key bindings), `timeZone` and `dashboard` (`workDays` 1 Monday to 7, `workStart`, `workEnd`, `awayUntil`, `anytimeLabels`).",
       responses: { 200: jsonResponse(z.record(z.any()), "Settings"), ...commonErrors },
     }),
     async (c) => {

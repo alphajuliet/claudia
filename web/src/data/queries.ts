@@ -1,4 +1,4 @@
-import { CountsSchema, FilterSchema, ImportanceSchema, SubtasksCreatedSchema, TaskCopySchema, SearchResultSchema, type SearchResult, FolderSchema, LabelSchema, ListSchema, TaskCompletionSchema, TaskSchema, ViewSummarySchema, type ContextFilter, type CONTEXTS, type Filter, type Folder, type Label, type LabelColour, type List, type Task, type ViewId } from "@claudia/shared";
+import { CountsSchema, DASHBOARD_SETTING, FilterSchema, ImportanceSchema, SubtasksCreatedSchema, TaskCopySchema, SearchResultSchema, type SearchResult, FolderSchema, LabelSchema, ListSchema, TaskCompletionSchema, TaskSchema, ViewSummarySchema, type ContextFilter, type CONTEXTS, type Filter, type Folder, type Label, type LabelColour, type List, type Task, type ViewId } from "@claudia/shared";
 import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { keepPreviousData, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { DEFAULT_TIME_ZONE } from "../lib/dates";
@@ -22,13 +22,14 @@ const NoContent = { parse: () => undefined };
 const SettingsSchema = { parse: (data: unknown) => (data ?? {}) as Record<string, unknown> };
 
 /** A GET that waits for sign-in, because `api()` throws when signed out. */
-function useGet<T>(key: QueryKey, path: string | null, schema: { parse(data: unknown): T }, opts: { keepPrevious?: boolean } = {}) {
+function useGet<T>(key: QueryKey, path: string | null, schema: { parse(data: unknown): T }, opts: { keepPrevious?: boolean; refetchInterval?: number } = {}) {
   const { state, api } = useSession();
   return useQuery({
     queryKey: key,
     queryFn: async () => json(await api(path!), schema),
     enabled: state.status === "signedIn" && path !== null,
     ...(opts.keepPrevious ? { placeholderData: keepPreviousData } : {}),
+    ...(opts.refetchInterval ? { refetchInterval: opts.refetchInterval } : {}),
   });
 }
 
@@ -59,7 +60,11 @@ export function useSetSetting() {
     onError: (_e, _vars, context) => {
       if (context?.before) queryClient.setQueryData(["settings"], context.before);
     },
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["settings"] }),
+    onSettled: (_data, _e, { key }) => {
+      void queryClient.invalidateQueries({ queryKey: ["settings"] });
+      // The server chooses the Dashboard's tasks by these.
+      if (key === DASHBOARD_SETTING || key === "timeZone") void queryClient.invalidateQueries({ queryKey: ["counts"] });
+    },
   });
 }
 
@@ -114,10 +119,10 @@ export const useViews = (context: ContextFilter) => useGet(["counts", "views", c
 
 /**
  * The tasks that matter most now in a context, best first (`GET /api/important`). Under ["counts"] so it's refetched
- * with them whenever a task changes.
+ * with them whenever a task changes, and every few minutes, since what can be done changes with the time of day.
  */
 export const useImportant = (context: ContextFilter, limit: number) =>
-  useGet(["counts", "important", context, limit], `/api/important?context=${context}&limit=${limit}`, ImportanceSchema, { keepPrevious: true });
+  useGet(["counts", "important", context, limit], `/api/important?context=${context}&limit=${limit}`, ImportanceSchema, { keepPrevious: true, refetchInterval: 5 * 60_000 });
 
 /** The server couldn't read a search query: the message says what and where (column). */
 export class SearchQueryError extends Error {}

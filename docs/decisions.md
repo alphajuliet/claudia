@@ -11,7 +11,7 @@ The decisions behind Claudia's design. `docs/architecture.md` describes how the 
 - **Keyboard:** every UI action is a registered command. The keymap lives in user settings and is editable in the app. Defaults follow Godspeed.
 - **Front-end:** one responsive web app with phone, iPad and desktop layouts, installable to the home screen. Offline is limited to a capture queue and a cached Today view.
 - **Auth:** hashed, scoped API tokens for everything, including the web app (it keeps one in the browser). OAuth (`workers-oauth-provider`) for the remote MCP, with an owner passphrase on the consent page. No Cloudflare Access: one user and moderately sensitive data.
-- **Importance:** which tasks matter now is decided by a fixed rule (priority, due date, status labels; ties to the earliest due date, then the oldest task). No task details are sent to an outside model for this.
+- **Importance:** what to do now is decided by the time (work hours, outside them, or away, from the `dashboard` setting) and then a fixed rule (priority, due date, status labels; ties to the earliest due date, then the oldest task). Only started tasks are offered, each with why. No task details are sent to an outside model for this.
 - **Out of scope for day one:** timed or push notifications, full offline sync, sharing.
 - Never serve from `*.workers.dev`; corporate filters may block it.
 
@@ -25,3 +25,4 @@ Dated decisions, newest last. One line each: what was decided and why.
 - **2026-12-20, design and decisions are kept in `docs/`.** Not in the Obsidian note.
 - **2026-12-20, the Dashboard is one ranked list.** It shows the date, quick add, the 5 tasks that matter most now across every context (Jev, else the fixed rule) and a line of counts linking to overdue, WIP, waiting and the Inbox. The focus areas, sections, status chart and WIP limit display are gone: it was too busy. It still ignores the sidebar's context. This replaces the earlier Dashboard entry above. Design: `docs/plans/2026-12-20-dashboard-simplify-design.md`.
 - **2026-12-24, a fixed rule ranks what matters now; Jev is removed.** `next` now adds a little to the score, and ties go to the earliest due date, then the oldest task, not the title. This replaces the 2026-12-20 Jev decision, and the Dashboard no longer says how it ranked.
+- **2026-12-24, the Dashboard shows what can be done now.** Work tasks lead in work hours, with room for personal and home tasks labelled `call`, `errand` or `pay`; outside work hours and while away they're only counted. Time off is a manual "away until" date, and labels, not a model, say what fits in a work day: both are simple and predictable. Design: `docs/plans/2026-12-24-dashboard-modes-design.md`.

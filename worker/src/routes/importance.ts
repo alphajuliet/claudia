@@ -8,10 +8,11 @@ export const importanceRoutes = newRouter().openapi(
     method: "get",
     path: "/api/important",
     tags: ["Views"],
-    summary: "The tasks that matter most now",
+    summary: "The tasks to do now",
     description:
-      "Open tasks that are due or started, next or in progress, in the context, best first. A fixed rule scores each from its priority, " +
-      "due date and status labels; a tie goes to the earliest due date, then the oldest task.",
+      "Open, started tasks that are due, next or in progress, best first, each with why. In work hours (the `dashboard` setting) " +
+      "work tasks come first, with two places in five for other tasks labelled as possible then; outside them, and while away, " +
+      "work tasks are left out and `hiddenWorkDue` counts those due. A `context` other than all isn't filtered this way.",
     request: { query: ImportanceQuerySchema },
     responses: { 200: jsonResponse(ImportanceSchema, "Tasks, most important first"), ...commonErrors },
   }),

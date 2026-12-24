@@ -77,6 +77,9 @@ export interface StubOptions {
   failLabel?: boolean;
   /** Settings served by GET /api/settings; PUT /api/settings/{key} changes them. */
   settings?: Record<string, unknown>;
+  /** What GET /api/important says about the time of day: work hours, with nothing hidden, unless told. */
+  mode?: "work" | "off" | "away";
+  hiddenWorkDue?: number;
 }
 
 /**
@@ -350,7 +353,11 @@ export function stubApi(tasks: Task[], opts: StubOptions = {}) {
       const unique = [...new Map(found.map((t) => [t.id, t])).values()];
       const rank = (t: Task) => ({ high: 2, normal: 1, low: 0 })[t.priority] + (t.dueDate !== null && t.dueDate <= today ? 3 : 0);
       const tasks = unique.sort((a, b) => rank(b) - rank(a) || a.title.localeCompare(b.title)).slice(0, Number(q.get("limit") ?? 10));
-      return json({ tasks: tasks.map((task) => ({ task, importance: rank(task) / 5 })) });
+      return json({
+        mode: opts.mode ?? "work",
+        hiddenWorkDue: opts.hiddenWorkDue ?? 0,
+        tasks: tasks.map((task) => ({ task, importance: rank(task) / 5, reasons: task.dueDate === today ? ["due today"] : [] })),
+      });
     }
     const shownView = pathname!.match(/^\/api\/views\/(\w+)\/tasks$/);
     if (shownView) {

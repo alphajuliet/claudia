@@ -1,7 +1,7 @@
-import { waitFor, within } from "@testing-library/react";
+import { fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { garden, inbox, json, main, projects, renderAt, stubApi, task, today } from "./testApi";
+import { garden, inbox, json, main, projects, renderAt, sentBodies, stubApi, task, today } from "./testApi";
 
 const section = () => within(main().getByRole("region", { name: "Do next" }));
 const titles = () => section().queryAllByRole("button", { name: /^[A-Z].*/ }).filter((b) => b.classList.contains("task-title")).map((b) => b.textContent);
@@ -24,7 +24,8 @@ describe("the dashboard", () => {
     ]);
     expect(main().getByRole("heading", { level: 1 }).textContent).toMatch(/^[A-Z][a-z]+day \d{1,2} [A-Z][a-z]+$/);
     expect(titles()).toEqual(["Urgent report", "Weed", "Draft plan"]);
-    expect(section().getAllByText("Projects", { selector: ".task-note" })).toHaveLength(2);
+    expect(section().getByText("due today · Projects", { selector: ".task-note" })).toBeTruthy();
+    expect(section().getByText("Projects", { selector: ".task-note" })).toBeTruthy();
     expect(main().getAllByRole("region")).toHaveLength(1);
   });
 
@@ -42,6 +43,22 @@ describe("the dashboard", () => {
   it("puts no note about the ranking on the list", async () => {
     await open([task({ title: "Weed", listId: garden.id, dueDate: today })]);
     expect(section().queryByText("by rule")).toBeNull();
+  });
+
+  it("says which mode the list is for", async () => {
+    await open([], { mode: "off" });
+    expect(main().getByText("Outside work hours")).toBeTruthy();
+  });
+
+  it("says how long time off lasts", async () => {
+    await open([], { mode: "away", settings: { dashboard: { awayUntil: "2027-01-05" } } });
+    expect(await main().findByText("Time off until 5 January")).toBeTruthy();
+  });
+
+  it("links to the work tasks due that the mode leaves out", async () => {
+    await open([], { mode: "off", hiddenWorkDue: 2 });
+    const link = main().getByRole("link", { name: "2 work tasks due" });
+    expect(link.getAttribute("href")).toBe("/search?q=context%3Awork%20due%3A%3C%3Dtoday");
   });
 
   it("says when nothing needs attention", async () => {
@@ -105,5 +122,21 @@ describe("the dashboard", () => {
     const { href } = renderAt("/inbox");
     await userEvent.keyboard("gd");
     await waitFor(() => expect(href()).toBe("/dashboard"));
+  });
+});
+
+describe("the dashboard settings", () => {
+  const saved = (fetchMock: ReturnType<typeof stubApi>) => sentBodies(fetchMock, "PUT", "/api/settings/dashboard").at(-1);
+
+  it("saves the work days, hours, time off and labels, keeping the rest", async () => {
+    const fetchMock = stubApi([], { settings: { dashboard: { anytimeLabels: ["call"] } } });
+    renderAt("/settings");
+    const part = within(await main().findByRole("region", { name: "Dashboard" }));
+    await userEvent.click(part.getByRole("button", { name: "Saturday" }));
+    await waitFor(() => expect(saved(fetchMock)).toMatchObject({ value: { workDays: [1, 2, 3, 4, 5, 6], anytimeLabels: ["call"] } }));
+    fireEvent.change(part.getByLabelText("Away until"), { target: { value: "2027-01-05" } });
+    await waitFor(() => expect(saved(fetchMock)).toMatchObject({ value: { awayUntil: "2027-01-05", workDays: [1, 2, 3, 4, 5, 6] } }));
+    fireEvent.change(part.getByLabelText("Work starts"), { target: { value: "09:00" } });
+    await waitFor(() => expect(saved(fetchMock)).toMatchObject({ value: { workStart: "09:00", workEnd: "18:00" } }));
   });
 });

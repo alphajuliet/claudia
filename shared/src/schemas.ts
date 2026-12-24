@@ -457,10 +457,30 @@ export const ImportantTaskSchema = z
   .object({
     task: TaskSchema,
     importance: z.number().min(0).max(1).openapi({ description: "0 to 1: how much the task matters now, by the fixed rule" }),
+    reasons: z.array(z.string()).openapi({ description: "Why it scores as it does", example: ["due today", "high priority"] }),
   })
   .openapi("ImportantTask");
+export const DASHBOARD_MODES = ["work", "off", "away"] as const;
+export type DashboardMode = (typeof DASHBOARD_MODES)[number];
 export const ImportanceSchema = z
   .object({
+    mode: z.enum(DASHBOARD_MODES).openapi({ description: "work: in work hours. off: outside them. away: up to the away-until date" }),
+    hiddenWorkDue: z.number().int().openapi({ description: "Work tasks due today or overdue that the mode leaves out" }),
     tasks: z.array(ImportantTaskSchema),
   })
   .openapi("Importance");
+
+/** The `dashboard` setting. A missing or malformed field takes its default, so a bad value can't break the Dashboard. */
+export const DASHBOARD_SETTING = "dashboard";
+const clock = z.string().regex(/^([01]\d|2[0-4]):[0-5]\d$/);
+export const DashboardSettingsSchema = z.object({
+  /** 1 Monday to 7 Sunday. */
+  workDays: z.array(z.number().int().min(1).max(7)).catch([1, 2, 3, 4, 5]),
+  workStart: clock.catch("08:00"),
+  workEnd: clock.catch("18:00"),
+  awayUntil: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().catch(null),
+  anytimeLabels: z.array(z.string()).catch(["call", "errand", "pay"]),
+});
+export type DashboardSettings = z.infer<typeof DashboardSettingsSchema>;
+export const dashboardSettings = (value: unknown): DashboardSettings =>
+  DashboardSettingsSchema.parse(value && typeof value === "object" ? value : {});

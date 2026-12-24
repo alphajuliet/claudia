@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useSetSetting, useSettings } from "../data/queries";
+import { DashboardSettings } from "./DashboardSettings";
 import { LabelsScreen } from "./LabelsScreen";
 import { COLOUR_CHOICES, COLOUR_SETTING, DEFAULT_COLOUR, THEME_CHOICES, applyColour, isColour, savedColour, useTheme, type Colour } from "./theme";
 import { ShakeToUndoSetting } from "./shakeToUndo";
@@ -22,7 +23,7 @@ export function ColourSync() {
   return null;
 }
 
-/** Settings, in sections on one page: Appearance (light or dark, and the colour preset), then Labels. */
+/** Settings, in sections on one page: Appearance (light or dark, and the colour preset), Dashboard, then Labels. */
 export function SettingsScreen() {
   const [theme, setTheme] = useTheme();
   const [colour, setColour] = useColour();
@@ -56,6 +57,7 @@ export function SettingsScreen() {
         </div>
         <ShakeToUndoSetting />
       </section>
+      <DashboardSettings />
       <LabelsScreen />
     </div>
   );
