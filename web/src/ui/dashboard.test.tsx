@@ -39,18 +39,8 @@ describe("the dashboard", () => {
     expect(titles().sort()).toEqual(["Draft", "Weed"]);
   });
 
-  it("says when the tasks were ranked by the fixed rule, and not when Jev ranked them", async () => {
+  it("puts no note about the ranking on the list", async () => {
     await open([task({ title: "Weed", listId: garden.id, dueDate: today })]);
-    expect(section().getByText("by rule").getAttribute("title")).toMatch(/no Jev key/);
-  });
-
-  it("says so when Jev couldn't be reached", async () => {
-    await open([task({ title: "Weed", listId: garden.id, dueDate: today })], { jev: "unavailable" });
-    expect(section().getByText("by rule").getAttribute("title")).toMatch(/couldn't be reached/);
-  });
-
-  it("shows no notice when Jev ranked them", async () => {
-    await open([task({ title: "Weed", listId: garden.id, dueDate: today })], { jev: "ok" });
     expect(section().queryByText("by rule")).toBeNull();
   });
 

@@ -113,9 +113,8 @@ export const useViewTasks = (id: ViewId | null, context: ContextFilter, opts: Ta
 export const useViews = (context: ContextFilter) => useGet(["counts", "views", context], `/api/views?context=${context}`, ViewSummarySchema.array());
 
 /**
- * The tasks that matter most now in a context, best first (`GET /api/important`: scored by the Jev decision model, or
- * by a fixed rule). Under ["counts"] so it's refetched with them whenever a task changes; the server keeps scores, so
- * only changed tasks are asked about again.
+ * The tasks that matter most now in a context, best first (`GET /api/important`). Under ["counts"] so it's refetched
+ * with them whenever a task changes.
  */
 export const useImportant = (context: ContextFilter, limit: number) =>
   useGet(["counts", "important", context, limit], `/api/important?context=${context}&limit=${limit}`, ImportanceSchema, { keepPrevious: true });

@@ -18,6 +18,4 @@ Run commands from the repo root.
 
 - Email capture: mail to `inbox@claudia.alphajuliet.com` (Email Routing on the subdomain, sent to the Worker) becomes a task, read by Claude Haiku (Worker secret `ANTHROPIC_API_KEY`) or as quick add. Only addresses in the `emailSenders` setting are accepted. Set-up and the sender rules: `docs/email-capture.md`.
 
-- Importance ranking on the Dashboard: the Worker secret `JEVMODEL_API_KEY` (from the Jev dashboard, https://jevmodel.org/dashboard/) lets the Jev decision model rank tasks; set it with `cd worker && npx wrangler secret put JEVMODEL_API_KEY`. Without it a fixed rule ranks them and the Dashboard says so. Each task's details are sent to Jev, scored at most once a day.
-
 - Web app sign-in: the app asks for an API token on first use, checks it with `GET /api/me` and keeps it in the browser's `localStorage` (`claudia.token`) until Sign out. Mint one with `npm run token:create -w @claudia/worker -- --remote --name browser --scopes write`.

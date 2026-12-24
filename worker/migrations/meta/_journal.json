@@ -71,6 +71,13 @@
       "when": 1797750893332,
       "tag": "0009_task_importance",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798073725438,
+      "tag": "0010_drop_task_importance",
+      "breakpoints": true
     }
   ]
 }

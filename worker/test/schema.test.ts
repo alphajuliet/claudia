@@ -32,7 +32,7 @@ describe("schema", () => {
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%cf_%' AND name <> 'd1_migrations' ORDER BY name",
     ).all<{ name: string }>();
     expect(results.map((r) => r.name)).toEqual([
-      "events", "filters", "folders", "labels", "lists", "settings", "task_importance", "task_labels", "tasks", "tokens",
+      "events", "filters", "folders", "labels", "lists", "settings", "task_labels", "tasks", "tokens",
     ]);
   });
 

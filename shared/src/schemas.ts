@@ -456,15 +456,11 @@ export const ImportanceQuerySchema = z.object({
 export const ImportantTaskSchema = z
   .object({
     task: TaskSchema,
-    importance: z.number().min(0).max(1).openapi({ description: "0 to 1: the model's probability that the task matters now, or the fixed rule's score" }),
-    source: z.enum(["jev", "rule"]).openapi({ description: "jev: scored by the decision model. rule: the fixed rule (priority, due date, status)" }),
+    importance: z.number().min(0).max(1).openapi({ description: "0 to 1: how much the task matters now, by the fixed rule" }),
   })
   .openapi("ImportantTask");
 export const ImportanceSchema = z
   .object({
     tasks: z.array(ImportantTaskSchema),
-    jev: z.enum(["ok", "not_configured", "unavailable"]).openapi({
-      description: "ok: the model scored what it was asked to. not_configured: no JEVMODEL_API_KEY secret. unavailable: a call failed, so some or all tasks have the fixed rule's score",
-    }),
   })
   .openapi("Importance");

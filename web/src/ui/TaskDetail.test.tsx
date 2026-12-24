@@ -205,8 +205,8 @@ describe("the detail panel", () => {
     expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${plain.id}`)).toEqual([{ startDate: today }]);
     // The quick choice folded it again.
     await userEvent.click(start.getByRole("button", { name: "Change start date" }));
-    fireEvent.change(p.getByLabelText("Start date"), { target: { value: "2026-12-24" } });
-    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${plain.id}`)).toEqual([{ startDate: today }, { startDate: "2026-12-24" }]));
+    fireEvent.change(p.getByLabelText("Start date"), { target: { value: "2026-01-15" } });
+    await waitFor(() => expect(sentBodies(fetchMock, "PATCH", `/api/tasks/${plain.id}`)).toEqual([{ startDate: today }, { startDate: "2026-01-15" }]));
   });
 
   it("hints at empty date and time inputs only", async () => {

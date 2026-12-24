@@ -5,7 +5,6 @@ import {
   index,
   integer,
   primaryKey,
-  real,
   sqliteTable,
   text,
   uniqueIndex,
@@ -187,15 +186,6 @@ export const filters = sqliteTable(
   },
   (t) => [index("filters_folder_idx").on(t.folderId, t.position)],
 );
-
-// What the decision model (Jev) made of a task's importance, 0 to 1. `basis` says what it was scored on (the task's
-// last update, the day and the model); a different basis means it's scored again.
-export const taskImportance = sqliteTable("task_importance", {
-  taskId: text("task_id").primaryKey().references(() => tasks.id),
-  basis: text("basis").notNull(),
-  score: real("score").notNull(),
-  scoredAt: text("scored_at").notNull(),
-});
 
 // Single-user key/value store (keymap, time zone, ...).
 export const settings = sqliteTable("settings", {

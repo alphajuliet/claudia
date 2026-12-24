@@ -8,8 +8,6 @@ declare namespace Cloudflare {
     OWNER_PASSPHRASE: string;
     /** Worker secret, optional. Lets Claude (Haiku) read captured emails into tasks; without it the subject is read as quick add. */
     ANTHROPIC_API_KEY?: string;
-    /** Worker secret, optional. Lets the Jev decision model rank which tasks matter (`GET /api/important`); without it a fixed rule does. */
-    JEVMODEL_API_KEY?: string;
     /** Injected at runtime by the OAuth provider wrapper. */
     OAUTH_PROVIDER: import("@cloudflare/workers-oauth-provider").OAuthHelpers;
   }

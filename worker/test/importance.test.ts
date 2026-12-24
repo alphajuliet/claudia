@@ -1,7 +1,8 @@
 import { env } from "cloudflare:workers";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { taskImportance } from "../src/db/schema";
-import { JEV_URL, ruleScore } from "../src/domain/importance";
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it } from "vitest";
+import { tasks } from "../src/db/schema";
+import { ruleScore } from "../src/domain/importance";
 import { addDays, todayIn } from "../src/lib/recurrence";
 import { app } from "../src";
 import { client, db, makeToken, reset } from "./helpers";
@@ -18,28 +19,16 @@ beforeEach(async () => {
   listId = (await api("POST", "/api/lists", { name: "Projects" })).body.id;
   await api("POST", "/api/labels", { name: "next", status: true });
 });
-afterEach(() => vi.unstubAllGlobals());
 
 const add = (title: string, extra: Record<string, unknown> = {}) => api("POST", "/api/tasks", { listId, title, ...extra }).then((r) => r.body);
 
-/** Stands in for Jev: answers each task by its title from `scores` (a status code makes it fail). */
-function stubJev(scores: Record<string, number | number>, status = 200) {
-  const calls: { headers: Headers; body: { state: string; questions: unknown; model: string } }[] = [];
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    expect(url).toBe(JEV_URL);
-    const body = JSON.parse(init.body as string);
-    calls.push({ headers: new Headers(init.headers), body });
-    if (status !== 200) return new Response(JSON.stringify({ error: { type: "x", message: "no" } }), { status });
-    const title = JSON.parse(body.state).title as string;
-    return Response.json({ model: "jev-1.14.0", answers: { important: { type: "noul", noul: scores[title] ?? 0.5 } }, usage: {} });
-  });
-  return calls;
-}
-
-const get = (path = "/api/important", key?: string) =>
-  app.request(path, { headers: { Authorization: `Bearer ${tokenOf()}` } }, { ...env, JEVMODEL_API_KEY: key });
+const get = (path = "/api/important") => app.request(path, { headers: { Authorization: `Bearer ${secret}` } }, env);
 let secret = "";
-const tokenOf = () => secret;
+const ranked = async (query = "") =>
+  ((await (await get(`/api/important?${query}`)).json()) as { tasks: { task: { title: string }; importance: number }[] }).tasks;
+const order = async () => (await ranked()).map((t) => t.task.title);
+/** Sets when a task was created, so age doesn't depend on the clock. */
+const createdOn = (id: string, createdAt: string) => db.update(tasks).set({ createdAt }).where(eq(tasks.id, id));
 
 describe("the fixed rule", () => {
   const base = { priority: "normal", dueDate: null, dueAt: null, labels: [] } as never;
@@ -49,6 +38,8 @@ describe("the fixed rule", () => {
     expect(rule({ dueDate: addDays(today, -2) })).toBeGreaterThan(rule({ dueDate: today }));
     expect(rule({ dueDate: today })).toBeGreaterThan(rule({ dueDate: addDays(today, 3) }));
     expect(rule({ dueDate: addDays(today, 3) })).toBeGreaterThan(rule({ dueDate: addDays(today, 9) }));
+    expect(rule({ labels: ["next"] })).toBeGreaterThan(rule({}));
+    expect(rule({ labels: ["wip"] })).toBeGreaterThan(rule({ labels: ["next"] }));
     expect(rule({ labels: ["waitingOn"] })).toBeLessThan(rule({}));
     expect(rule({ priority: "high", dueDate: addDays(today, -1), labels: ["wip"] })).toBe(1);
   });
@@ -57,63 +48,26 @@ describe("the fixed rule", () => {
 describe("GET /api/important", () => {
   beforeEach(async () => { secret = await makeToken(["read"]); });
 
-  it("falls back to the fixed rule when there's no key, and says so", async () => {
+  it("ranks by the fixed rule", async () => {
     await add("Routine", { labels: ["next"] });
     await add("Overdue", { dueDate: addDays(today, -1) });
     await add("Urgent", { priority: "high", dueDate: today });
-    const calls = stubJev({});
-    const res = await get();
-    const body = await res.json() as { jev: string; tasks: { task: { title: string }; source: string }[] };
-    expect(body.jev).toBe("not_configured");
-    expect(body.tasks.map((t) => t.task.title)).toEqual(["Urgent", "Overdue", "Routine"]);
-    expect(new Set(body.tasks.map((t) => t.source))).toEqual(new Set(["rule"]));
-    expect(calls).toHaveLength(0);
+    expect(await order()).toEqual(["Urgent", "Overdue", "Routine"]);
   });
 
-  it("asks Jev a noul question about each task, with its details, and ranks by the answer", async () => {
-    await add("Dull but dated", { dueDate: today, notes: "Quarterly returns" });
-    await add("Quiet but vital", { labels: ["next"], priority: "high" });
-    const calls = stubJev({ "Dull but dated": 0.2, "Quiet but vital": 0.9 });
-    const res = await get("/api/important", "sk-test");
-    const body = await res.json() as { jev: string; tasks: { task: { title: string }; importance: number; source: string }[] };
-    expect(body.jev).toBe("ok");
-    expect(body.tasks.map((t) => [t.task.title, t.importance, t.source])).toEqual([["Quiet but vital", 0.9, "jev"], ["Dull but dated", 0.2, "jev"]]);
-    expect(calls).toHaveLength(2);
-    const call = calls.find((c) => JSON.parse(c.body.state).title === "Dull but dated")!;
-    expect(call.headers.get("Authorization")).toBe("Bearer sk-test");
-    expect(Object.values(call.body.questions as object)[0]).toMatchObject({ type: "noul" });
-    expect(JSON.parse(call.body.state)).toMatchObject({ today, notes: "Quarterly returns", list: "Projects", dueDate: today, priority: "normal" });
+  it("breaks a tie by the earliest due date, with undated tasks last", async () => {
+    await add("Apple", { labels: ["next"] });
+    await add("Mango", { labels: ["next"], dueDate: addDays(today, 20) });
+    await add("Zebra", { labels: ["next"], dueDate: addDays(today, 10) });
+    expect(await order()).toEqual(["Zebra", "Mango", "Apple"]);
   });
 
-  it("keeps a score for the day instead of asking again, and asks again when the task changes", async () => {
-    const t = await add("Report", { dueDate: today });
-    const calls = stubJev({ Report: 0.7 });
-    await get("/api/important", "sk-test");
-    await get("/api/important", "sk-test");
-    expect(calls).toHaveLength(1);
-    await api("PATCH", `/api/tasks/${t.id}`, { priority: "high" });
-    await get("/api/important", "sk-test");
-    expect(calls).toHaveLength(2);
-    expect(await db.select().from(taskImportance)).toHaveLength(1);
-  });
-
-  it("uses the fixed rule for what Jev couldn't score, and keeps nothing from a failure", async () => {
-    await add("Report", { dueDate: today });
-    stubJev({}, 502);
-    const body = await (await get("/api/important", "sk-test")).json() as { jev: string; tasks: { source: string }[] };
-    expect(body.jev).toBe("unavailable");
-    expect(body.tasks.map((t) => t.source)).toEqual(["rule"]);
-    expect(await db.select().from(taskImportance)).toHaveLength(0);
-  });
-
-  it("stops asking after a refused key", async () => {
-    for (const n of [1, 2, 3, 4, 5, 6, 7]) await add(`Task ${n}`, { dueDate: today });
-    const calls = stubJev({}, 401);
-    const body = await (await get("/api/important", "sk-bad")).json() as { jev: string; tasks: unknown[] };
-    expect(body.jev).toBe("unavailable");
-    expect(body.tasks).toHaveLength(7);
-    // The first batch is sent together; none after it.
-    expect(calls.length).toBeLessThanOrEqual(5);
+  it("then breaks it by the oldest task, not the title", async () => {
+    const apple = await add("Apple", { labels: ["next"] });
+    const zebra = await add("Zebra", { labels: ["next"] });
+    await createdOn(apple.id, "2026-02-01T00:00:00.000Z");
+    await createdOn(zebra.id, "2026-01-01T00:00:00.000Z");
+    expect(await order()).toEqual(["Zebra", "Apple"]);
   });
 
   it("narrows to a context and honours the limit", async () => {
@@ -124,7 +78,7 @@ describe("GET /api/important", () => {
     await api("POST", "/api/tasks", { listId: workList, title: "Email", dueDate: today });
     await api("POST", "/api/tasks", { listId: homeList, title: "Mow", dueDate: today });
     await api("POST", "/api/tasks", { listId: homeList, title: "Rake", dueDate: today });
-    const titles = async (q: string) => ((await (await get(`/api/important?${q}`)).json()) as { tasks: { task: { title: string } }[] }).tasks.map((t) => t.task.title).sort();
+    const titles = async (q: string) => (await ranked(q)).map((t) => t.task.title).sort();
     expect(await titles("context=work")).toEqual(["Email"]);
     expect(await titles("context=home")).toEqual(["Mow", "Rake"]);
     expect(await titles("context=home&limit=1")).toHaveLength(1);

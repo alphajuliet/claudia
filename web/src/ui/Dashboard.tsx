@@ -28,16 +28,9 @@ function longDate(date: string) {
   return `${part("weekday")} ${part("day")} ${part("month")}`;
 }
 
-/** Says when the tasks weren't ranked by the decision model. */
-const RANKED_BY: Record<"not_configured" | "unavailable", string> = {
-  not_configured: "Ranked by priority and due date: no Jev key is set",
-  unavailable: "Jev couldn't be reached, so tasks are ranked by priority and due date",
-};
-
 /**
- * The daily start: the date, quick add, the few tasks that matter most now across every context (ranked by the Jev
- * decision model, or without it by priority and due date, whatever context the sidebar is narrowed to), and a line
- * of counts linking to the views behind them.
+ * The daily start: the date, quick add, the few tasks that matter most now across every context (whatever context the
+ * sidebar is narrowed to), and a line of counts linking to the views behind them.
  */
 export function Dashboard() {
   const timeZone = useTimeZone();
@@ -65,7 +58,6 @@ export function Dashboard() {
     key: "do-next",
     title: "Do next",
     rows: tasks.map((task) => ({ task, depth: 0 })),
-    aside: important.data && important.data.jev !== "ok" && <span className="muted" title={RANKED_BY[important.data.jev]}>by rule</span>,
     placeholder,
   }];
   const rowNote = (task: Task) => lists.find((l) => l.id === task.listId)?.name;

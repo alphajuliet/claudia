@@ -11,7 +11,7 @@ The decisions behind Claudia's design. `docs/architecture.md` describes how the 
 - **Keyboard:** every UI action is a registered command. The keymap lives in user settings and is editable in the app. Defaults follow Godspeed.
 - **Front-end:** one responsive web app with phone, iPad and desktop layouts, installable to the home screen. Offline is limited to a capture queue and a cached Today view.
 - **Auth:** hashed, scoped API tokens for everything, including the web app (it keeps one in the browser). OAuth (`workers-oauth-provider`) for the remote MCP, with an owner passphrase on the consent page. No Cloudflare Access: one user and moderately sensitive data.
-- **Importance:** which tasks matter now is decided by the Jev decision model (a `noul` yes/no answer per task, from the Worker secret `JEVMODEL_API_KEY`), with a fixed rule (priority, due date, status) when it isn't available. Task details are sent to Jev for this and only for this; scores are kept for the day.
+- **Importance:** which tasks matter now is decided by a fixed rule (priority, due date, status labels; ties to the earliest due date, then the oldest task). No task details are sent to an outside model for this.
 - **Out of scope for day one:** timed or push notifications, full offline sync, sharing.
 - Never serve from `*.workers.dev`; corporate filters may block it.
 
@@ -24,3 +24,4 @@ Dated decisions, newest last. One line each: what was decided and why.
 - **2026-12-20, the Jev decision model ranks what matters now.** Each candidate task's details go to Jev as one `noul` question, with the score kept for the day; a fixed rule stands in when there is no key or a call fails, and the Dashboard says so. Sending task details to an outside model was chosen by Andrew for this purpose only.
 - **2026-12-20, design and decisions are kept in `docs/`.** Not in the Obsidian note.
 - **2026-12-20, the Dashboard is one ranked list.** It shows the date, quick add, the 5 tasks that matter most now across every context (Jev, else the fixed rule) and a line of counts linking to overdue, WIP, waiting and the Inbox. The focus areas, sections, status chart and WIP limit display are gone: it was too busy. It still ignores the sidebar's context. This replaces the earlier Dashboard entry above. Design: `docs/plans/2026-12-20-dashboard-simplify-design.md`.
+- **2026-12-24, a fixed rule ranks what matters now; Jev is removed.** `next` now adds a little to the score, and ties go to the earliest due date, then the oldest task, not the title. This replaces the 2026-12-20 Jev decision, and the Dashboard no longer says how it ranked.
