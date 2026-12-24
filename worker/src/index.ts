@@ -141,7 +141,7 @@ export const provider = new OAuthProvider<Cloudflare.Env>({
 });
 
 /** The nightly backup's cron in wrangler.jsonc; the other, hourly, makes deferred tasks next as their start dates come. */
-export const BACKUP_CRON = "0 16 * * *";
+const BACKUP_CRON = "0 16 * * *";
 
 /** The crons in wrangler.jsonc. A failure shows in the Worker's logs and fails the run. */
 async function scheduled(controller: ScheduledController, env: Cloudflare.Env): Promise<void> {
