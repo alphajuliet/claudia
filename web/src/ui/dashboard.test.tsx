@@ -24,8 +24,7 @@ describe("the dashboard", () => {
     ]);
     expect(main().getByRole("heading", { level: 1 }).textContent).toMatch(/^[A-Z][a-z]+day \d{1,2} [A-Z][a-z]+$/);
     expect(titles()).toEqual(["Urgent report", "Weed", "Draft plan"]);
-    expect(section().getByText("due today · Projects", { selector: ".task-note" })).toBeTruthy();
-    expect(section().getByText("Projects", { selector: ".task-note" })).toBeTruthy();
+    expect([...section().getAllByRole("link", { name: "Projects" })].map((a) => a.closest(".task-note")!.textContent)).toEqual(["due today · Projects", "Projects"]);
     expect(main().getAllByRole("region")).toHaveLength(1);
   });
 
@@ -109,6 +108,20 @@ describe("the dashboard", () => {
       await open([]);
       expect(main().queryByRole("navigation", { name: "Counts" })).toBeNull();
     });
+  });
+
+  it("shows how long the live tasks have sat, each part linking to its search", async () => {
+    const ages = (fresh: number, stale: number, status: string) => [
+      { age: "fresh" as const, count: fresh, query: `#${status} updated:>today-7d` },
+      { age: "ageing" as const, count: 0, query: `#${status} updated:<=today-7d updated:>today-28d` },
+      { age: "stale" as const, count: stale, query: `#${status} updated:<=today-28d` },
+    ];
+    await open([], { staleness: { statuses: [{ status: "next", ages: ages(3, 0, "next") }, { status: "waitingOn", ages: ages(0, 1, "waitingOn") }] } });
+    const strip = within(await main().findByRole("region", { name: "Since last change" }));
+    expect(strip.getAllByRole("link").map((l) => [l.getAttribute("aria-label"), l.getAttribute("href")])).toEqual([
+      ["Next, under 1 week: 3 tasks", `/search?q=${encodeURIComponent("#next updated:>today-7d")}`],
+      ["Waiting, over 4 weeks: 1 task", `/search?q=${encodeURIComponent("#waitingOn updated:<=today-28d")}`],
+    ]);
   });
 
   it("leaves when a task is ticked off", async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import type { Task } from "@claudia/shared";
 import { type TaskCreate, useAddSubtasks, useCreateTask, useDeleteTask, useDuplicateTask, useReopenSubtasks, useLabels, useLists, useMoveTask, usePendingCompletions, useSetCompleted, useTask, useTimeZone, useUpdateTask } from "../data/queries";
 import { formatDue, splitIn, todayIn } from "../lib/dates";
@@ -23,7 +23,7 @@ import { useDrag, type DragTarget } from "./useDrag";
  * A run of rows, under a title (a list name in a view, a heading in a list) or none. A heading's title selects it,
  * as a row would. `aside` follows the title, and `placeholder` stands in for rows when there are none.
  */
-export interface Section { key: string; title?: string; heading?: Task; rows: Row[]; aside?: ReactNode; placeholder?: ReactNode }
+export interface Section { key: string; title?: string; /** The title links here. */ href?: string; heading?: Task; rows: Row[]; aside?: ReactNode; placeholder?: ReactNode }
 
 interface QueryState { isPending: boolean; error: Error | null; refetch: () => unknown }
 
@@ -106,7 +106,7 @@ interface RowProps {
   onCloseActions: () => void;
   onDate: (task: Task) => void;
   onSnooze: (task: Task) => void;
-  rowNote?: (task: Task) => string | undefined;
+  rowNote?: (task: Task) => ReactNode;
 }
 
 /** A section as shown: `rows` without collapsed parts, `all` with them, and which tasks have subtasks. */
@@ -191,7 +191,7 @@ function TaskSection({ section, pending: pendingIds, selectedId, highlightId, op
           >
             <InlineMarkdown text={section.title} links={false} />
           </button>
-        ) : <span id={id}>{section.title}</span>}
+        ) : section.href ? <Link id={id} href={section.href} className="list-link">{section.title}</Link> : <span id={id}>{section.title}</span>}
         {section.aside && <span className="section-aside">{section.aside}</span>}
       </h2>
       {section.rows.length > 0 ? rows : section.placeholder}
@@ -430,7 +430,7 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
   reorder?: { listId: string };
   /** Sections before this index go in a first column, and the rest in a second. */
   split?: number;
-  rowNote?: (task: Task) => string | undefined;
+  rowNote?: (task: Task) => ReactNode;
 }) {
   const timeZone = useTimeZone();
   const today = todayIn(timeZone);

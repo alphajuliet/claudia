@@ -1,3 +1,4 @@
+import type { Staleness } from "@claudia/shared";
 /** Fixtures and a stateful fake API for the screen tests. Not a test file itself. */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
@@ -80,6 +81,8 @@ export interface StubOptions {
   /** What GET /api/important says about the time of day: work hours, with nothing hidden, unless told. */
   mode?: "work" | "off" | "away";
   hiddenWorkDue?: number;
+  /** What GET /api/staleness says: nothing to count, unless told. */
+  staleness?: Staleness;
 }
 
 /**
@@ -346,6 +349,7 @@ export function stubApi(tasks: Task[], opts: StubOptions = {}) {
       return json(VIEWS.map((v) => ({ id: v.id, name: v.name, label: v.label, query: v.query, count: viewOf(v.id, context, "open").length })));
     }
     // Important tasks, roughly as the server ranks them: priority, then due date. `opts.important` replaces it.
+    if (pathname === "/api/staleness") return json(opts.staleness ?? { statuses: [] });
     if (pathname === "/api/important") {
       const q = new URLSearchParams(search);
       const context = q.get("context") ?? "all";

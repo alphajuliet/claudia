@@ -8,6 +8,7 @@ import { statusLabels } from "../lib/status";
 import { useContextFilter } from "./contextFilter";
 import { useRenameReported } from "./InlineRename";
 import { useCommand } from "./keyboard";
+import { listHref, ListLink } from "./ListLink";
 import { RowMenu } from "./RowMenu";
 import { combine, NotFound, ScreenHeader, useListOrder } from "./screens";
 import { useShowCompleted } from "./showCompleted";
@@ -200,7 +201,12 @@ function QueryView({ title, value, onChange, onRename, actions, below, empty, fo
   const status = statusLabels(useLabels().data ?? []).map((l) => l.name);
   const sections = searchSections(tasks.data ?? [], how, { lists, listOrder: order, today: todayIn(timeZone), timeZone, status });
   const allLists = useLists().data ?? [];
-  const listName = (t: Task) => allLists.find((l) => l.id === t.listId)?.name;
+  const listName = (t: Task) => {
+    const list = allLists.find((l) => l.id === t.listId);
+    return list && <ListLink list={list} />;
+  };
+  // Grouped by list, each title links to it.
+  const linked = how.group.by === "list" ? sections.map((s) => ({ ...s, href: listHref(allLists.find((l) => l.id === s.key)) })) : sections;
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") e.currentTarget.blur();
@@ -237,7 +243,7 @@ function QueryView({ title, value, onChange, onRename, actions, below, empty, fo
       {below}
       {help && <CheatSheet />}
       {q ? (
-        <TaskList query={tasks} sections={sections} empty="No tasks match." rowNote={how.group.by === "list" ? undefined : listName} />
+        <TaskList query={tasks} sections={linked} empty="No tasks match." rowNote={how.group.by === "list" ? undefined : listName} />
       ) : (
         !help && empty
       )}

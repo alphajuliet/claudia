@@ -9,6 +9,7 @@ import { findInbox, viewLabel, VIEWS, type ViewId } from "../lib/views";
 import { useContextFilter } from "./contextFilter";
 import { InlineRename, useRenameReported } from "./InlineRename";
 import { useCommand, useRunCommand } from "./keyboard";
+import { listHref, ListLink } from "./ListLink";
 import { QuickAdd, type QuickAddTarget } from "./QuickAdd";
 import { nextGrouping, useGrouping, type Grouping } from "./grouping";
 import { useShowCompleted } from "./showCompleted";
@@ -147,7 +148,7 @@ export function useGroupedSections(tasks: Task[] | undefined, narrowed = false):
   const { lists, order } = useListOrder();
   const filter = useTaskFilter();
   const shown = (tasks ?? []).filter(narrowed ? (t) => !isSnoozed(t) : filter);
-  return groupByList(shown, lists, order).map((g) => ({ key: g.listId, title: g.list?.name ?? "Other list", rows: g.rows }));
+  return groupByList(shown, lists, order).map((g) => ({ key: g.listId, title: g.list?.name ?? "Other list", href: listHref(g.list), rows: g.rows }));
 }
 
 /** A view's tasks grouped by due date (Overdue, Today, Tomorrow, …): from the server, so only newly snoozed ones go. */
@@ -200,7 +201,10 @@ function BuiltInView({ id, name }: { id: ViewId; name: string }) {
   const byPriority = usePrioritySections(tasks.data);
   const sections = how === "due" ? byDate : how === "priority" ? byPriority : byList;
   // Grouped other than by list, each row says which list it's in.
-  const listName = (t: Task) => lists.data?.find((l) => l.id === t.listId)?.name;
+  const listName = (t: Task) => {
+    const list = lists.data?.find((l) => l.id === t.listId);
+    return list && <ListLink list={list} />;
+  };
   const noInbox = id === "inbox" && lists.isSuccess && !inbox;
   return (
     <>

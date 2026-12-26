@@ -11,7 +11,7 @@ async function open(path = "/next") {
   stubApi([]);
   const view = renderAt(path);
   await main().findByRole("heading", { name: "Next" });
-  await screen.findByRole("link", { name: /^Garden/ });
+  await within(screen.getByRole("navigation", { name: "Sidebar" })).findByRole("link", { name: /^Garden/ });
   await userEvent.keyboard("gl");
   return view;
 }
@@ -69,7 +69,7 @@ describe("going to a list with g l", () => {
     stubApi([task({ title: "Water the beans", listId: garden.id, labels: ["next"] })]);
     const { href } = renderAt("/next");
     await main().findByText("Water the beans");
-    await screen.findByRole("link", { name: /^Garden/ });
+    await within(screen.getByRole("navigation", { name: "Sidebar" })).findByRole("link", { name: /^Garden/ });
     await userEvent.keyboard("j{Enter}");
     await waitFor(() => expect(href()).toContain("?task="));
     const row = main().getByText("Water the beans").closest("li")!;

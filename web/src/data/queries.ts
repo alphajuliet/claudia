@@ -1,4 +1,4 @@
-import { CountsSchema, DASHBOARD_SETTING, FilterSchema, ImportanceSchema, SubtasksCreatedSchema, TaskCopySchema, SearchResultSchema, type SearchResult, FolderSchema, LabelSchema, ListSchema, TaskCompletionSchema, TaskSchema, ViewSummarySchema, type ContextFilter, type CONTEXTS, type Filter, type Folder, type Label, type LabelColour, type List, type Task, type ViewId } from "@claudia/shared";
+import { CountsSchema, DASHBOARD_SETTING, FilterSchema, ImportanceSchema, StalenessSchema, SubtasksCreatedSchema, TaskCopySchema, SearchResultSchema, type SearchResult, FolderSchema, LabelSchema, ListSchema, TaskCompletionSchema, TaskSchema, ViewSummarySchema, type ContextFilter, type CONTEXTS, type Filter, type Folder, type Label, type LabelColour, type List, type Task, type ViewId } from "@claudia/shared";
 import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { keepPreviousData, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { DEFAULT_TIME_ZONE } from "../lib/dates";
@@ -113,6 +113,9 @@ export const useViewTasks = (id: ViewId | null, context: ContextFilter, opts: Ta
     TasksSchema,
     opts,
   );
+
+/** How long the next, in-progress and waiting tasks have sat unchanged. Under ["counts"] so it's refetched with them. */
+export const useStaleness = () => useGet(["counts", "staleness"], "/api/staleness?context=all", StalenessSchema);
 
 /** The built-in views with how many tasks each shows in a context. Under ["counts"], so it's refetched with them. */
 export const useViews = (context: ContextFilter) => useGet(["counts", "views", context], `/api/views?context=${context}`, ViewSummarySchema.array());

@@ -4,7 +4,9 @@ import { Link } from "wouter";
 import { useImportant, useLists, useSettings, useTimeZone, useViews } from "../data/queries";
 import { todayIn } from "../lib/dates";
 import { findInbox } from "../lib/views";
+import { ListLink } from "./ListLink";
 import { QuickAdd } from "./QuickAdd";
+import { StalenessStrip } from "./StalenessStrip";
 import { TaskList, type Section } from "./TaskList";
 
 /** The list is loaded and fails on its own, so the list itself is always ready. */
@@ -42,7 +44,8 @@ const WORK_DUE_HREF = `/search?q=${encodeURIComponent("context:work due:<=today"
 
 /**
  * The daily start: the date and whether it's work time, quick add, the few tasks to do now across every context
- * (whatever the sidebar is narrowed to), each with why, and a line of counts linking to the views behind them.
+ * (whatever the sidebar is narrowed to), each with why, a line of counts linking to the views behind them, and how long
+ * the live tasks have sat unchanged.
  */
 export function Dashboard() {
   const timeZone = useTimeZone();
@@ -74,8 +77,11 @@ export function Dashboard() {
     rows: tasks.map((task) => ({ task, depth: 0 })),
     placeholder,
   }];
-  const rowNote = (task: Task) =>
-    [...(picked.find((i) => i.task.id === task.id)?.reasons ?? []), lists.find((l) => l.id === task.listId)?.name].filter(Boolean).join(" · ");
+  const rowNote = (task: Task) => {
+    const reasons = (picked.find((i) => i.task.id === task.id)?.reasons ?? []).join(" · ");
+    const list = lists.find((l) => l.id === task.listId);
+    return <>{reasons}{reasons && list && " · "}{list && <ListLink list={list} />}</>;
+  };
   const hiddenWork = important.data?.hiddenWorkDue ?? 0;
 
   const counts = COUNTS.map((c) => ({ ...c, count: views?.find((v) => v.id === c.id)?.count ?? 0 })).filter((c) => c.count > 0);
@@ -96,6 +102,7 @@ export function Dashboard() {
           {counts.map((c) => <Link key={c.id} href={c.href}>{c.text(c.count)}</Link>)}
         </nav>
       )}
+      <StalenessStrip />
     </>
   );
 }

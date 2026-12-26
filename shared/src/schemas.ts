@@ -453,6 +453,7 @@ export const ImportanceQuerySchema = z.object({
   context: ContextFilterSchema,
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
+export const StalenessQuerySchema = z.object({ context: ContextFilterSchema });
 export const ImportantTaskSchema = z
   .object({
     task: TaskSchema,
@@ -469,6 +470,23 @@ export const ImportanceSchema = z
     tasks: z.array(ImportantTaskSchema),
   })
   .openapi("Importance");
+
+export const STALENESS_STATUSES = ["next", "wip", "waitingOn"] as const;
+export const AGES = ["fresh", "ageing", "stale"] as const;
+export type Age = (typeof AGES)[number];
+export const StalenessSchema = z
+  .object({
+    statuses: z.array(z.object({
+      status: z.enum(STALENESS_STATUSES),
+      ages: z.array(z.object({
+        age: z.enum(AGES).openapi({ description: "Last changed: fresh, within 7 days; ageing, 7 to 27 days ago; stale, 28 days or more" }),
+        count: z.number().int(),
+        query: z.string().openapi({ description: "The search that lists these tasks" }),
+      })),
+    })),
+  })
+  .openapi("Staleness");
+export type Staleness = z.infer<typeof StalenessSchema>;
 
 /** The `dashboard` setting. A missing or malformed field takes its default, so a bad value can't break the Dashboard. */
 export const DASHBOARD_SETTING = "dashboard";

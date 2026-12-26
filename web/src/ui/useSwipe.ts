@@ -2,8 +2,8 @@ import { useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
 import { end, move, REVEAL_WIDTH, start, type SwipeState } from "../lib/swipe";
 import { isDragging } from "./useDrag";
 
-/** Presses on these are theirs, not the row's. A label chip is a link, but a swipe may start on it (its click is then swallowed). */
-const IGNORE = ".task-check, button, input, textarea, select, a:not(.chip)";
+/** Presses on these are theirs, not the row's. Label chips and list names are links, but a swipe may start on one (its click is then swallowed). */
+const IGNORE = ".task-check, button, input, textarea, select, a:not(.chip, .list-link)";
 /** The row width when the element has none (jsdom). */
 const FALLBACK_WIDTH = 320;
 /** How long the spring back runs (the CSS transition). */

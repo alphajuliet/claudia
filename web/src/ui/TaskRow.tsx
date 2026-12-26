@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import type { Task } from "@claudia/shared";
 import { formatDue } from "../lib/dates";
 import { dueDateOf } from "../lib/tasks";
@@ -147,8 +147,8 @@ export function TaskRow({ task, depth, today, timeZone, pending, selected = fals
   pending: boolean;
   selected?: boolean;
   highlighted?: boolean;
-  /** Short context after the date, such as the task's list. */
-  note?: string;
+  /** Short context after the date, such as the task's list (a link to it). */
+  note?: ReactNode;
   /** It has subtasks, so it shows a toggle; `collapsed` hides them. */
   expandable?: boolean;
   collapsed?: boolean;
@@ -181,7 +181,7 @@ export function TaskRow({ task, depth, today, timeZone, pending, selected = fals
   const shown = open && allowLeft;
   const title = plainText(task.title);
   const onRowClick = (e: MouseEvent<HTMLLIElement>) => {
-    if (onSelect && !(e.target as Element).closest(".task-check, .task-title, .disclosure, a.chip")) onSelect(task);
+    if (onSelect && !(e.target as Element).closest(".task-check, .task-title, .disclosure, a.chip, a.list-link")) onSelect(task);
   };
   return (
     <li
