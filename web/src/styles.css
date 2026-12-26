@@ -806,6 +806,9 @@ input.task-title-input {
   white-space: nowrap;
 }
 
+a.chip, .chip a { color: inherit; text-decoration: none; }
+a.chip:hover, .chip a:hover { text-decoration: underline; }
+
 .due { min-width: 3.2rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .due.overdue { color: var(--danger); }
 .repeat { font-size: 0.9rem; line-height: 1; }

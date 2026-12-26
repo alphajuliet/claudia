@@ -284,6 +284,8 @@ export function SearchScreen() {
   return (
     <QueryView
       title="Search"
+      // Arriving with a search (a label chip, a link) leaves the keyboard to the results.
+      focusField={!value.q}
       value={value}
       onChange={onChange}
       actions={(problem) => value.q && !problem && !naming && (

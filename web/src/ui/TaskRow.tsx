@@ -181,7 +181,7 @@ export function TaskRow({ task, depth, today, timeZone, pending, selected = fals
   const shown = open && allowLeft;
   const title = plainText(task.title);
   const onRowClick = (e: MouseEvent<HTMLLIElement>) => {
-    if (onSelect && !(e.target as Element).closest(".task-check, .task-title, .disclosure")) onSelect(task);
+    if (onSelect && !(e.target as Element).closest(".task-check, .task-title, .disclosure, a.chip")) onSelect(task);
   };
   return (
     <li
@@ -220,7 +220,7 @@ export function TaskRow({ task, depth, today, timeZone, pending, selected = fals
         <TaskTitle task={task} onRename={onRename} onOpen={onSelect && (() => onSelect(task))} pointerType={pointerType} />
         <span className="task-meta">
           {task.kind === "task" && task.priority !== "normal" && <span className="sr-only">{task.priority === "high" ? "High priority" : "Low priority"}</span>}
-          {task.labels.map((l) => <LabelChip key={l} name={l} color={colourOf(l)} />)}
+          {task.labels.map((l) => <LabelChip key={l} name={l} color={colourOf(l)} search />)}
           {label && <span className={label.overdue ? "due overdue" : "due"}>{label.text}</span>}
           {task.recurRule && (
             <span className="repeat" title="Repeats">

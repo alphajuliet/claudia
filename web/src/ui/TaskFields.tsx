@@ -280,7 +280,7 @@ export function LabelsField({ task }: { task: Task }) {
       {shown.length > 0 && (
         <ul className="detail-chips">
           {shown.map((l) => (
-            <LabelChip key={l} as="li" name={l} color={colourOf(l)} className="chip-removable">
+            <LabelChip key={l} as="li" name={l} color={colourOf(l)} className="chip-removable" search>
               <button
                 type="button"
                 className="chip-remove"
