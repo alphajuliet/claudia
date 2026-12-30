@@ -12,6 +12,7 @@ import { setCollapsed, useCollapsed } from "./collapsed";
 import { BottomSheet } from "./BottomSheet";
 import { DueField, SnoozeField } from "./DateFields";
 import { useCommand } from "./keyboard";
+import { listHref } from "./ListLink";
 import { InlineMarkdown, plainText } from "./Markdown";
 import { PasteSubtasks } from "./PasteSubtasks";
 import { Disclosure, RENAME_EVENT, TaskRow } from "./TaskRow";
@@ -215,6 +216,23 @@ export function focusTask(id: string, preventScroll = false) {
 
 /** The task to highlight when its list shows, after `G` (go to the task's list). */
 let arriving: { path: string; id: string } | null = null;
+
+/**
+ * Goes to a task's list with the task highlighted there, and its panel open if `open`. Null when that list is
+ * already showing.
+ */
+export function useGoToTaskList(task: Task | undefined): ((open: boolean) => void) | null {
+  const [location, navigate] = useLocation();
+  const list = useLists().data?.find((l) => l.id === task?.listId);
+  if (!task) return null;
+  const own = `/list/${task.listId}`;
+  const path = listHref(list) ?? own;
+  if (location === path || location === own) return null;
+  return (open) => {
+    arriving = { path, id: task.id };
+    navigate(open ? `${path}?task=${task.id}` : path);
+  };
+}
 
 /**
  * The keyboard highlight: the row that last had focus, on this screen. j and k move it (wrapping at the ends) and,
@@ -672,12 +690,10 @@ export function TaskList({ query, sections, empty, reorder, split, rowNote }: {
     select(current.id);
   };
   // G: the highlighted (or open) task's list, with the task highlighted there and still open if it was.
-  const [, navigate] = useLocation();
+  const goToTaskList = useGoToTaskList(target);
   useCommand("goTaskList", () => {
-    if (!target || target.listId === reorder?.listId) return false;
-    const path = `/list/${target.listId}`;
-    arriving = { path, id: target.id };
-    navigate(selectedId ? `${path}?task=${target.id}` : path);
+    if (!goToTaskList) return false;
+    goToTaskList(Boolean(selectedId));
   });
   // e 1 to e 6: toggle one of the status labels the views and Dashboard use on the highlighted task. A status label
   // replaces the task's status.

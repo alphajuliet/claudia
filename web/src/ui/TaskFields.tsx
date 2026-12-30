@@ -13,7 +13,9 @@ import { useCommand } from "./keyboard";
 import { LabelPicker } from "./LabelPicker";
 import { ListPicker } from "./ListPicker";
 import { BlockMarkdown } from "./Markdown";
+import { useGoToTaskList } from "./TaskList";
 import { useToast, type ToastMessage } from "./Toast";
+import { useSheet } from "./useVisualViewport";
 
 /*
  * Fields of the detail panel. Each saves on its own and says how that went beside itself. A failure also shows in the
@@ -309,7 +311,8 @@ function flatFolders(nodes: FolderNode[], prefix = ""): { label: string; node: F
 
 /**
  * The task's list, chosen from live lists in sidebar order (the Inbox first), grouped by folder. Moving to another
- * list takes the subtasks along and puts the task at the top level there, as the server does.
+ * list takes the subtasks along and puts the task at the top level there, as the server does. The button beside it
+ * opens the list, as `G` does.
  */
 export function ListField({ task }: { task: Task }) {
   const id = useId();
@@ -330,6 +333,8 @@ export function ListField({ task }: { task: Task }) {
   const [picking, setPicking] = useState(false);
   useCommand("moveToList", () => setPicking(true));
   usePendingEdit(task.id, "list", () => setPicking(true));
+  const goToTaskList = useGoToTaskList(task);
+  const sheet = useSheet();
   const onChange = (listId: string) => {
     if (listId === task.listId) return;
     const mine = ++latestMove.current;
@@ -349,6 +354,8 @@ export function ListField({ task }: { task: Task }) {
           </optgroup>
         ))}
       </select>
+      {/* A sheet would cover the list it opens, so there the panel closes. */}
+      {goToTaskList && <button type="button" className="quiet small detail-open-list" onClick={() => goToTaskList(!sheet)}>Open list</button>}
       <FieldStatus state={save.state} />
     </Field>
     {/* Outside the field, whose label would take its clicks. */}

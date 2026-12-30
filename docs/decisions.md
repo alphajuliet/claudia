@@ -29,3 +29,4 @@ Dated decisions, newest last. One line each: what was decided and why.
 - **2026-12-27, a label chip is a link to its search.** On task rows and in the task panel, to the Search screen for that label; the search field takes the keyboard only when there is no search yet, so a tap does not raise it.
 - **2026-12-27, one chart returns to the Dashboard: the staleness strip.** It shows what has sat unchanged, which the list and counts don't, and sits below them. Age is days since any change, so a bulk edit resets it; counts are search queries so they match what a tap shows.
 - **2026-12-27, list names are links.** On task rows and group titles.
+- **2026-12-31, the task panel has an Open list button.** It does what `G` does, for touch and mouse. On a phone it also closes the panel, because the full-screen sheet would hide the list it opens; on the task's own list it isn't shown.

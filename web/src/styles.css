@@ -975,6 +975,10 @@ a.chip:hover, .chip a:hover { text-decoration: underline; }
   background: var(--bg-raised);
 }
 .detail-select { max-width: 100%; cursor: pointer; }
+/* Beside the List menu: a long list name gives way to the button rather than pushing it to the next line. */
+.detail-select:has(+ .detail-open-list) { flex: 0 1 auto; max-width: calc(100% - 6rem); }
+.detail-open-list { flex: none; white-space: nowrap; }
+@media (pointer: coarse) { button.quiet.detail-open-list { min-height: 2.2rem; } }
 .detail-select option, .detail-select optgroup { background: var(--bg-raised); color: var(--fg); }
 .detail-date { font-variant-numeric: tabular-nums; }
 .detail-inline-input { flex: 1; min-width: 8rem; }

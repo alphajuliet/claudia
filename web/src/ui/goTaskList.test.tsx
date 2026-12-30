@@ -1,7 +1,7 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
-import { errands, garden, main, renderAt, stubApi, task } from "./testApi";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { errands, garden, inbox, main, renderAt, stubApi, task } from "./testApi";
 
 const row = (title: string) => main().getByText(title).closest("li")!;
 
@@ -47,5 +47,57 @@ describe("G: go to the task's list", () => {
     await main().findByText("Weed the beds");
     await userEvent.keyboard("{Shift>}G{/Shift}");
     expect(href()).toBe(`/list/${garden.id}`);
+  });
+});
+
+describe("the panel's Open list button", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const button = () => screen.findByRole("button", { name: "Open list" });
+
+  it("opens the task's list with the task highlighted and still open", async () => {
+    const weed = task({ title: "Weed the beds", listId: garden.id, labels: ["next"] });
+    stubApi([weed, task({ title: "Plant tomatoes", listId: garden.id })]);
+    const { href } = renderAt(`/next?task=${weed.id}`);
+    await userEvent.click(await button());
+    expect(href()).toBe(`/list/${garden.id}?task=${weed.id}`);
+    expect(await main().findByText("Plant tomatoes")).toBeTruthy();
+    expect(row("Weed the beds").classList).toContain("highlighted");
+    expect(document.activeElement).toBe(row("Weed the beds"));
+  });
+
+  it("closes the panel where it's a sheet over the list", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      media: query, matches: query === "(max-width: 699.98px)" || query === "(pointer: coarse)", addEventListener() {}, removeEventListener() {},
+    }));
+    const weed = task({ title: "Weed the beds", listId: garden.id, labels: ["next"] });
+    stubApi([weed, task({ title: "Plant tomatoes", listId: garden.id })]);
+    const { href } = renderAt(`/next?task=${weed.id}`);
+    await userEvent.click(await button());
+    expect(href()).toBe(`/list/${garden.id}`);
+    expect(await main().findByText("Plant tomatoes")).toBeTruthy();
+    expect(screen.queryByRole("complementary", { name: "Task details" })).toBeNull();
+    expect(row("Weed the beds").classList).toContain("highlighted");
+  });
+
+  it("opens the Inbox at its own address", async () => {
+    const weed = task({ title: "Weed the beds", listId: inbox.id, labels: ["next"] });
+    stubApi([weed]);
+    const { href } = renderAt(`/next?task=${weed.id}`);
+    await userEvent.click(await button());
+    expect(href()).toBe(`/inbox?task=${weed.id}`);
+    await waitFor(() => expect(row("Weed the beds").classList).toContain("highlighted"));
+  });
+
+  it("isn't there on the task's own list", async () => {
+    const weed = task({ title: "Weed the beds", listId: garden.id });
+    const old = task({ title: "Sort the post", listId: inbox.id });
+    stubApi([weed, old]);
+    const view = renderAt(`/list/${garden.id}?task=${weed.id}`);
+    await screen.findByRole("combobox", { name: "List" });
+    expect(screen.queryByRole("button", { name: "Open list" })).toBeNull();
+    view.unmount();
+    renderAt(`/inbox?task=${old.id}`);
+    await screen.findByRole("combobox", { name: "List" });
+    expect(screen.queryByRole("button", { name: "Open list" })).toBeNull();
   });
 });
